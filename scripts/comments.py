@@ -1,4 +1,4 @@
-"""Finds new comments that are longer than one short line. If a comment says why, only a reader can tell."""
+"""Finds new comments, and the ones that are longer than one short line. If one says why, only a reader can tell."""
 
 import re
 from pathlib import Path
@@ -17,13 +17,24 @@ LICENSE = re.compile(r"copyright|spdx-|licen[sc]ed? ", re.IGNORECASE)
 
 def too_long(start, commit):
     """One "<file>:<line>" for each new comment over the limit."""
-    found = []
+    return [f"{name}:{block[0][0]}" for name, block in new_blocks(start, commit) if is_too_long(block)]
+
+
+def new_comments(start, commit):
+    """The place and the words of each new comment. A license is none."""
+    return [
+        (f"{name}:{block[0][0]}", " ".join(text.strip("/*#- ") for _, text in block))
+        for name, block in new_blocks(start, commit)
+        if not is_license(block)
+    ]
+
+
+def new_blocks(start, commit):
     for name in repo.changed(start, commit):
         mark = mark_of(name)
         if mark and not repo.is_generated(commit, name):
-            blocks = comment_blocks(repo.added_lines(start, commit, name), mark)
-            found += [f"{name}:{block[0][0]}" for block in blocks if is_too_long(block)]
-    return found
+            for block in comment_blocks(repo.added_lines(start, commit, name), mark):
+                yield name, block
 
 
 def mark_of(name):
@@ -46,8 +57,12 @@ def comment_blocks(lines, mark):
     return blocks
 
 
+def is_license(block):
+    return any(LICENSE.search(text) for _, text in block)
+
+
 def is_too_long(block):
-    if any(LICENSE.search(text) for _, text in block):
+    if is_license(block):
         return False
     first = block[0][1]
     return len(block) > 1 or len(first) > LONGEST or (first.startswith("/*") and "*/" not in first)

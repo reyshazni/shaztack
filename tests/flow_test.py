@@ -370,6 +370,19 @@ class FlowTest(RepoTest):
         self.note("comments", "api.go: the linter needs docs on each public name")
         self.assertIn("Tell the user: long comments stay: api.go: the linter needs", self.run_flow().stdout)
 
+    def test_each_new_comment_needs_its_own_reason(self):
+        self.run_flow("small")
+        self.commit("api.go", "// The Change is the membership.\nx\n// Order matters here.\ny\n")
+        self.finish("small", faults_in=["api.go"])
+        self.note("stays", 'Stays: "Order matters here.": they swap the calls\nStays: "The Change is the membership.": why')
+        printed = self.run_flow().stdout
+        self.assertIn("api.go:1 (The Change is the membership.)", printed)
+        self.assertNotIn("api.go:3", printed)
+        self.finish("feature", faults_in=["api.go"])
+        self.assertEqual(self.flow(), "clean and review")
+        self.note("stays", (self.notes / "stays.md").read_text().replace(": why", ": they take it for all access"))
+        self.assertEqual(self.flow(), "READY")
+
     def test_no_faults_is_an_answer_only_if_no_test_can_run_the_change(self):
         self.run_flow("small")
         self.commit("main.tf", "x")

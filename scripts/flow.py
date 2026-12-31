@@ -267,6 +267,33 @@ def short_comments(task):
     ]
 
 
+def a_reason_for_each_comment(task):
+    """One sentence for all of them hides the bad ones, so each one needs its own."""
+    by_rule = read(task.folder / "comments.md")
+    reasons = [without_spaces(value) for value in values(read(task.folder / "stays.md"), "Stays")]
+    found = comments.new_comments(task.start, task.commit)
+    bare = [
+        f"{place} ({words})"
+        for place, words in found
+        if place.rpartition(":")[0] not in by_rule and not any(is_reason(reason, words) for reason in reasons)
+    ]
+    return bare and [
+        "for each new comment that stays, a line 'Stays: \"<its words>\": <the mistake of a reader without it>' "
+        f"in {task.folder / 'stays.md'}, or remove it as {SKILLS / 'less-comments/SKILL.md'} says: "
+        f"{short(bare, most=30)}"
+    ]
+
+
+def is_reason(reason, words):
+    """The words of the comment, and three more at least."""
+    _, _, after = reason.partition(without_spaces(words))
+    return re.search(r"(\w+\W+){2}\w", after) is not None
+
+
+def without_spaces(text):
+    return " ".join(text.split())
+
+
 def faults_caught(task):
     """The record of faults.py. Without one only if nothing changed that a test can run."""
     folder = task.folder / "faults"
@@ -367,6 +394,7 @@ REVIEW = Step(
             each_finding_has_an_end,
             a_reason_for_each_idle_test,
         ),
+        a_reason_for_each_comment,
     ),
     ("go/playbooks/opening-a-pr.md", "go/playbooks/try-it.md"),
 )
@@ -427,7 +455,13 @@ KINDS = {
     "feature": with_a_shape("feature.md", trial_of_a_later_change),
     "bug": with_a_shape("bug-fix.md"),
     "refactoring": with_a_shape("refactoring.md", trial_of_a_later_change),
-    "small": (know(), clear(), BUILD._replace(evidence=(no_tables, *BUILD.evidence)), break_it(faults_caught), TEXT),
+    "small": (
+        know(),
+        clear(),
+        BUILD._replace(evidence=(no_tables, *BUILD.evidence)),
+        break_it(faults_caught, a_reason_for_each_comment),
+        TEXT,
+    ),
 }
 
 
