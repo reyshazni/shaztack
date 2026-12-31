@@ -13,7 +13,7 @@ Three new agents that only read do this at the same time. Give each one the full
    - `Proven:` the command and its result, or `unproven: <why, and what will show it>`
    - `Other repos:` which ones you searched and what uses it there, or `not searched: <why>`
 6. **`## Not known`** *: each open point that can change the design, and how it gets settled. Settle it now if a small run or a question can do it. Nobody knows everything, so "nothing" needs a reason.
-7. **`## Forecast`**: the files that will change.
+7. **`## Forecast`**: the files that will change. If the project has an app and no `verify` skill, offer it as [Try it](try-it.md) says.
 
 In a new project without code, 2 describes how people do the work today, and 3 and 5 can say `Not needed: no code yet`.
 

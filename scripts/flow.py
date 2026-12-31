@@ -163,6 +163,12 @@ def is_two_way(door):
     return door.startswith("two-way") and not re.search(r"one[- ]way", door)
 
 
+def tried_or_not(text, _):
+    if values(text, "Tried") or values(text, "Not tried"):
+        return []
+    return ['a line "Tried: <feature>: <what you saw>" or "Not tried: <feature>: <why>" for each feature']
+
+
 def review_of_the_last_commit(text, task):
     reviewed = [commit for value in values(text, "Commit") for commit in in_backticks(value)]
     return [] if task.commit in reviewed else [f'a line "Commit: {task.commit}", after a review of this commit']
@@ -307,13 +313,16 @@ REVIEW = Step(
     (
         in_note(
             "review.md",
-            headings("Cleaning", "Request sentence by sentence", "Refused input", "Tests", "Findings"),
+            headings(
+                "Cleaning", "Tried in the app", "Request sentence by sentence", "Refused input", "Tests", "Findings"
+            ),
+            tried_or_not,
             review_of_the_last_commit,
             each_finding_has_an_end,
             a_reason_for_each_idle_test,
         ),
     ),
-    ("go/playbooks/opening-a-pr.md",),
+    ("go/playbooks/opening-a-pr.md", "go/playbooks/try-it.md"),
 )
 TEXT = Step(
     "write the text",
@@ -405,6 +414,7 @@ def print_next_step(task):
 FOR_THE_USER = (
     ("design.md", "Approved", "Approved by the user"),
     ("faults.md", "No faults", "Tell the user: no test was tried with a fault"),
+    ("review.md", "Not tried", "Tell the user: not tried in the app"),
     ("review.md", "Refused", "Tell the user: a finding of the review stays"),
     ("design.md", "No twin", "Tell the user: no later change was tried"),
     ("../found.md", "Found", "Tell the user: a problem outside this task is open in found.md"),

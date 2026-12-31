@@ -1,6 +1,6 @@
 ---
 name: rpi
-description: Only use when the user explicitly invokes this skill by name.
+description: Research, PRD, technical design and outline for a large change. Use only when the user names it, or when the go skill starts it for an idea, a PRD or a large feature.
 ---
 
 # Research, Design, and Implement
