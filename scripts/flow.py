@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""Prints the rules of the next open step of a task, or READY. The first call names the kind.
+
+The files in .shaztack/<task>/ are the state.
+Exit 0: READY. Exit 1: a step is open. Exit 2: a wrong call, or a state that cannot be read.
+
+A new step is a Step, and its place in KINDS. New evidence is a function that returns what is missing,
+and its place in a Step. A new kind is an entry in KINDS. The notes are read by markdown.py, git by repo.py.
+"""
+
+import argparse
+import re
+import shlex
+import sys
+from pathlib import Path
+from typing import Callable, NamedTuple, Optional
+
+import repo
+from markdown import has_text_under, in_backticks, values
+
+SCRIPTS = Path(__file__).resolve().parent
+SKILLS = SCRIPTS.parent / "skills"
+
+
+class Task(NamedTuple):
+    folder: Path
+    kind: str
+    start: Optional[str]
+    commit: Optional[str]
+
+
+class Step(NamedTuple):
+    name: str
+    evidence: tuple[Callable, ...]
+    rules: tuple[str, ...]
+
+
+# Evidence: each function gets the task and returns what is missing.
+
+
+def in_note(file, *checks):
+    """Evidence in the text of one note. Each check gets the text and the task."""
+
+    def missing_in_note(task):
+        path = task.folder / file
+        text = read(path)
+        missing = [item for check in checks for item in check(text, task)]
+        return [f"in {path}: {', '.join(missing)}"] if missing else []
+
+    return missing_in_note
+
+
+def headings(*names):
+    return lambda text, _: [f'"## {name}" with text under it' for name in names if not has_text_under(text, name)]
+
+
+def line(name, hint):
+    return lambda text, _: [] if values(text, name) else [f'a line "{name}: <{hint}>"']
+
+
+def words_of_the_user(name):
+    """In quotes, so that a remark such as "not yet, I wait" is no answer."""
+
+    def missing_words(text, _):
+        if any(re.fullmatch(r'["“][^"”]*\w[^"”]*["”]', value) for value in values(text, name)):
+            return []
+        return [f'a line "{name}:" with only the words of the user in quotes, after they said them']
+
+    return missing_words
+
+
+def some_text(text, _):
+    return [] if text.strip() else ["the text"]
+
+
+def two_meanings(text, _):
+    if values(text, "None"):
+        return []
+    parts = ("Words", "Chosen", "Other", "Example", "Breaks")
+    counts = {name: len(values(text, name)) for name in parts}
+    missing = [name for name in parts if not counts[name] or counts[name] != counts["Words"]]
+    if not missing:
+        return []
+    lines = ", ".join(f'"{name}:"' for name in missing)
+    return [f'a line {lines} for each requirement with two meanings, or one line "None: <why there is none>"']
+
+
+def rfc_of_one_way_doors(text, task):
+    one_way = [door for door in values(text, "Door") if not is_two_way(door)]
+    if not one_way or values(text, "No RFC"):
+        return []
+    missing = in_note("rfc/pack.md", words_of_the_user("Confirmed"))(task) + in_note("rfc/brief.md", some_text)(task)
+    return missing and [
+        *missing,
+        f'both from the rfc skill, because of the line "Door: {one_way[0]}". '
+        'Without an RFC, a line "No RFC: <why>". A two-way door starts with "two-way" and does not name the other one',
+    ]
+
+
+def is_two_way(door):
+    door = door.replace("`", "").lower()
+    return door.startswith("two-way") and not re.search(r"one[- ]way", door)
+
+
+def review_of_the_last_commit(text, task):
+    reviewed = [commit for value in values(text, "Commit") for commit in in_backticks(value)]
+    return [] if task.commit in reviewed else [f'a line "Commit: {task.commit}", after a review of this commit']
+
+
+def new_commit(task):
+    if task.commit in (None, task.start):
+        return ["a commit since the start of the task"]
+    if task.start and not repo.builds_on(task.commit, task.start):
+        return [
+            f"a commit that builds on {task.start}, where the task started. Go to the branch of the task. "
+            f'After a rebase, write "{task.kind} <new base>" into {task.folder / "kind"}'
+        ]
+    return []
+
+
+def everything_committed(task):
+    ours = [file for file in repo.uncommitted() if file not in not_ours(task)]
+    return ours and [
+        f"a commit of {short(ours)}. If the user made a change, "
+        f"add its line to {task.folder / 'not-ours'}, as it stands here"
+    ]
+
+
+def proof_of_the_last_commit(task):
+    checks, proven = needed_checks(task), proofs(task)
+    if not checks:
+        return [f"the proof of commit {task.commit}, which prove.sh writes"]
+    return [f"the proof of commit {task.commit} with: {check}" for check in checks if check not in proven]
+
+
+# Steps and kinds.
+
+
+KNOW = Step(
+    "know how it works",
+    (in_note("trace.md", headings("Path today", "Owner", "Run", "Who else uses it", "Forecast")),),
+    ("go/playbooks/trace.md",),
+)
+
+
+def clear(*more):
+    return Step("settle what is unclear", (in_note("unclear.md", two_meanings, *more),), ("clarify/SKILL.md",))
+
+
+BUILD = Step(
+    "build and prove",
+    (new_commit, everything_committed, proof_of_the_last_commit),
+    ("go/playbooks/build.md",),
+)
+REVIEW = Step(
+    "clean and review",
+    (
+        in_note(
+            "review.md",
+            headings("Cleaning", "Request sentence by sentence", "Refused input", "Findings"),
+            review_of_the_last_commit,
+        ),
+    ),
+    ("go/playbooks/opening-a-pr.md",),
+)
+TEXT = Step(
+    "write the text",
+    (in_note("pr.md", some_text),),
+    ("go/playbooks/opening-a-pr.md", "go/playbooks/pull-request.md"),
+)
+
+
+SHAPE = "give it a shape"
+
+
+def shape(playbook):
+    return Step(
+        SHAPE,
+        (
+            in_note(
+                "design.md",
+                headings("Calls", "Shape", "Later changes", "Slices"),
+                line("Check", "the one check command in backticks"),
+                line("Lint", "the linter and its limit for complex functions, or why not"),
+                words_of_the_user("Approved"),
+                line("Door", "one-way or two-way, and why"),
+                rfc_of_one_way_doors,
+            ),
+        ),
+        ("architect/SKILL.md", f"go/playbooks/{playbook}", "go/playbooks/checks.md"),
+    )
+
+
+def with_a_shape(playbook):
+    return (KNOW, clear(headings("Second reader")), shape(playbook), BUILD, REVIEW, TEXT)
+
+
+KINDS = {
+    "feature": with_a_shape("feature.md"),
+    "bug": with_a_shape("bug-fix.md"),
+    "refactoring": with_a_shape("refactoring.md"),
+    "small": (KNOW, clear(), BUILD, TEXT),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("task", help="a short name, such as cancel-order")
+    parser.add_argument("kind", nargs="?", choices=KINDS)
+    args = parser.parse_args()
+    if args.task == "proof" or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", args.task):
+        parser.error("a task is a short name, such as cancel-order")
+    try:
+        task = open_task(Path(repo.output("sh", SCRIPTS / "notes.sh")) / args.task, args.kind)
+    except ValueError as wrong:
+        parser.error(str(wrong))
+
+    return print_next_step(task)
+
+
+def print_next_step(task):
+    """The exit code: 1 for an open step, 0 for READY."""
+    steps = KINDS[task.kind]
+    for number, step in enumerate(steps, 1):
+        missing = [item for evidence in step.evidence for item in evidence(task)]
+        if missing:
+            print(f"OPEN: {number} of {len(steps)}, {step.name}. Missing {'; '.join(missing)}")
+            print_rules(step, task)
+            return 1
+    print_ready(task)
+    return 0
+
+
+def print_ready(task):
+    print(f"READY {task.folder.name}: commit {task.commit}, proven with: {', '.join(needed_checks(task)) or 'nothing'}")
+    for words in values(read(task.folder / "design.md"), "Approved"):
+        print(f"Approved by the user: {words}")
+    left = repo.uncommitted()
+    if left:
+        print(f"Not committed, and there before the task or from the user: {short(left)}")
+    gone = [file for file in not_ours(task) if file not in left]
+    if gone:
+        print(f"Tell the user: these changes of theirs are committed or changed now: {short(gone)}")
+
+
+# The state of a task.
+
+
+def open_task(folder, kind):
+    """ValueError: the call or the state is wrong."""
+    state, commit = folder / "kind", repo.last_commit()
+    if not state.exists():
+        if not kind:
+            raise ValueError(f"this task is new, so name its kind: {', '.join(KINDS)}")
+        if SHAPE not in names_of_steps(kind) and not repo.has_code():
+            raise ValueError(
+                f"a project without code has no {kind} change: its first code gives the shape. Use feature"
+            )
+        folder.mkdir(exist_ok=True)
+        write(folder / "not-ours", "".join(f"{file}\n" for file in repo.uncommitted()))
+        return save(Task(folder, kind, commit, commit))
+
+    found = re.fullmatch(rf"({'|'.join(KINDS)}) (none|[0-9a-f]{{40,64}})\s*", read(state))
+    if not found:
+        raise ValueError(f"{state} is broken. It holds one line: <kind> <commit where the task started, or none>")
+    task = Task(folder, found[1], None if found[2] == "none" else found[2], commit)
+    if kind in (None, task.kind):
+        return task
+    lost = names_of_steps(task.kind) - names_of_steps(kind)
+    if lost:
+        raise ValueError(
+            f"this task is a {task.kind} and cannot become {kind}, because it would skip: {', '.join(lost)}"
+        )
+    return save(task._replace(kind=kind))
+
+
+def names_of_steps(kind):
+    return {step.name for step in KINDS[kind]}
+
+
+def save(task):
+    write(task.folder / "kind", f"{task.kind} {task.start or 'none'}\n")
+    return task
+
+
+def not_ours(task):
+    """What was uncommitted before the task started, or what the user changed since."""
+    return read(task.folder / "not-ours").splitlines()
+
+
+def needed_checks(task):
+    """The checks of the design. Without a design, the last one that passed."""
+    checks = values(read(task.folder / "design.md"), "Check")
+    return [command for check in checks for command in in_backticks(check)] or proofs(task)[-1:]
+
+
+def proofs(task):
+    """The check commands that passed on the last commit."""
+    return read(task.folder.parent / "proof" / str(task.commit)).splitlines()
+
+
+# Files and text.
+
+
+def print_rules(step, task):
+    again = f"python3 {shlex.quote(str(SCRIPTS / 'flow.py'))} {task.folder.name}"
+    print(f"Do this step now as the rules below say, then run: {again}")
+    for rule in step.rules:
+        path = SKILLS / rule
+        text = re.sub(r"\A---\n.*?\n---\n", "", path.read_text(encoding="utf-8"), flags=re.DOTALL)
+        print(f"\n===== {path} (links start in {path.parent})\n")
+        print(text.replace("<scripts>", str(SCRIPTS)))
+
+
+def read(path):
+    """A file that is not there is empty. A file that cannot be read is an error."""
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def write(path, text):
+    """In one move, so that a crash leaves no half file."""
+    new = path.with_name(f"{path.name}.new")
+    new.write_text(text, encoding="utf-8")
+    new.replace(path)
+
+
+def short(files, most=5):
+    more = f" and {len(files) - most} more" if len(files) > most else ""
+    return ", ".join(files[:most]) + more
+
+
+if __name__ == "__main__":
+    try:
+        code = main()
+    except Exception as error:  # Python ends with 1, which would mean an open step.
+        print(f"flow.py cannot read the state, so nothing is READY: {error}", file=sys.stderr)
+        code = 2
+    sys.exit(code)

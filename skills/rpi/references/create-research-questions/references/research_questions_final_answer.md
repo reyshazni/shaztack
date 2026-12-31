@@ -2,7 +2,7 @@
 
 Saved the research questions in `<saved-file-path>`.
 
-You can review or revise the questions before research. I can open the document in VS Code, Cursor, or your preferred editor or browser.
+You can review or revise the questions before research.
 
 These questions guide the agent's research in the next phase. The research agent will answer them.
 

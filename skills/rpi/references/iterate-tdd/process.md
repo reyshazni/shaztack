@@ -32,8 +32,6 @@ Use headers that state the finding or agreed behavior, short paragraphs, and vis
 
 ## 6. Continue or Review the Design
 
-At each section review, offer to open the document in VS Code, Cursor, or the user's preferred editor or browser.
-
 For a continuing interview, ask the next unresolved question. After a specific feedback change, hand control back to the user. Get approval for system design and then program design when finishing or revising those designs.
 
 ## 7. Read the Final-Answer Template and Respond

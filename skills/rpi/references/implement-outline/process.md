@@ -30,8 +30,6 @@ If code and design differ in a way that changes the agreed result, present the m
 
 Summarize what changed, checks run, and any manual verification needed. For a phase pause, state the next phase and wait for the user's test results or request to continue.
 
-When a workflow document was updated, offer to open it for review in VS Code, Cursor, or the user's preferred editor or browser.
-
 Make commits when requested, following repository rules. Keep artifact progress in its existing document.
 
 ## 5. Continue the Requested Scope

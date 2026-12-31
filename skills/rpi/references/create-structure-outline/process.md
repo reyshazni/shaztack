@@ -46,5 +46,3 @@ Verify any factual corrections, then revise the outline in place. Treat scope, o
 ## 7. Read the Final-Answer Template and Respond
 
 Read `$SKILLBASE/references/create-structure-outline/references/structure_outline_final_answer.md` and provide the document path and suggested implementation command for the user's next session.
-
-Offer to open the document for review in VS Code, Cursor, or the user's preferred editor or browser.

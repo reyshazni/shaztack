@@ -42,8 +42,6 @@ For technical questions about schemas, storage, or code structure, record them u
 
 When the solution is filled out, ask the user to read **Solution Details** from start to finish and approve it as a whole. Incorporate their fixes and keep the document and mockups current.
 
-Offer to open the document for review in VS Code, Cursor, or the user's preferred editor or browser.
-
 ## 6. Read the Final-Answer Template and Respond
 
 After approval, read `$SKILLBASE/references/create-prd/references/prd_final_answer_resolved.md` and use it for the handoff. TDD is the usual next step; the user can also choose an outline or direct implementation.

@@ -33,5 +33,3 @@ Treat outline feedback as a request to update the outline. A request to implemen
 ## 6. Read the Final-Answer Template and Respond
 
 Read `$SKILLBASE/references/iterate-structure-outline/references/structure_outline_final_answer.md` and provide the updated file path and next command.
-
-Offer to open the document for review in VS Code, Cursor, or the user's preferred editor or browser.

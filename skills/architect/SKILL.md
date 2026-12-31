@@ -5,18 +5,12 @@ description: "Sketch types, signatures, and module structure before code, then s
 
 # Architect
 
-On Codex, read the [platform mapping](../poteto-mode/references/codex-tools.md), including its per-skill notes, before following this skill.
+Before writing code, trace every system the change touches, then sketch two different shapes for it. For each, first write two or three real calls, one of them a failure, so that callers are short and cannot use it wrong. Then write the types, signatures and module boundaries. Then compare them and pick the one where each piece of state has one owner, each task has one way to do it, and callers need to know least. Redesign instead of patching if workarounds repeat. The easy shape is not always the right one: play the next three likely changes on both. If the easy one loses, show the user the extra effort now and the change that it saves. More effort without such a change is waste.
 
-On GitHub Copilot, read the [platform mapping](../poteto-mode/references/copilot-tools.md), including its per-skill notes, before following this skill.
-
-On Muse, read the [platform mapping](../poteto-mode/references/muse-tools.md), including its per-skill notes, before following this skill.
-
-On Antigravity, read the [platform mapping](../poteto-mode/references/agy-tools.md), including its per-skill notes, before following this skill.
-
-On DeepSeek Harness, read the [platform mapping](../poteto-mode/references/dsh-tools.md), including its per-skill notes, before following this skill. If the relative link is missing, find `poteto-mode` in the skill catalog and open `references/dsh-tools.md` from its directory.
-
-Before writing code, trace every system the change touches, then sketch two different shapes for it (types, signatures, module boundaries) and pick the one where each piece of state has one owner, each task has one way to do it, and callers need to know least. Redesign instead of patching if workarounds repeat.
-
-For a large or contested design, run the **arena** skill instead of sketching alone.
+Write in the design if the choice is a one-way or a two-way door, as `clarify` defines it: `Door: <which, and why>`. For a one-way door with two real options, run the **rfc** skill instead of sketching alone. For the first shape of a new project, run the **arena** skill.
 
 Before closing each implementation unit or handing its contract to the next worker, compare accepted deviations with the saved sketch and rationale. Once the owner or review process accepts a change, update the affected parts of the sketch and record who accepted it. Keep unaccepted changes and unresolved disagreements visible, and never edit the sketch merely to justify what was implemented.
+
+Before you choose, settle what is unclear with `clarify`. The design lists each requirement with two meanings.
+
+Show the chosen shape to the user, with the other one and the reason, and wait for a clear yes before any code. Then write their words in the design, in quotes: `Approved: "<words of the user>"`. If nobody can answer, quote the words that say so. If the same kind of difference from the shape comes back during the build, the shape is wrong. Stop and sketch again with what was learned.

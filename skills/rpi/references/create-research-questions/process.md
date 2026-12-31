@@ -47,6 +47,4 @@ Include context pointers when the request supplies them. Give the research sessi
 
 Read `$SKILLBASE/references/create-research-questions/references/research_questions_final_answer.md` and respond using that template, filling in the saved file path, task directory, and chosen flow.
 
-Offer to open the document for review in VS Code, Cursor, or the user's preferred editor or browser.
-
 Finish this phase with the saved questions and suggested research command, then wait for the user's request to begin research.

@@ -1,9 +1,15 @@
-### Opening a PR
+# Opening a PR
 
-Invoked at the end of every other playbook.
+Adapted from pstack. The end of each playbook that changes code.
 
-Work from a git worktree off trunk, and keep unrelated work out of it. Rebase into small, landable commits. Run `/deslop` over the diff before commit. Before you commit, merge, or deploy from a worktree, list the live agents and stop every one that holds it, including grandchildren you never launched. Confirm each stop, then run `git status` and read the tree you are about to ship.
-
-Title: `type(scope): subject`, naming a real symbol when one carries the change. Body: a one-minute briefing under 40 lines with these `##` headings in order, dropping empty ones: `## Why`, `## What changed`, `## Scope`, `## Tradeoffs` (only rejected alternatives a reviewer would otherwise ask about), `## Blast Radius`, `## Verification`.
-
-Stack follow-ups by base branch. Open PRs ready, through the run's PR tool with `draft: false`. Without one, use `gh pr create` without `--draft`, or `origin pr create --status open` when Origin's CLI resolves the repository. When `gh pr create` fails with a GraphQL refusal, as in a Claude Code cloud session, push the branch and open the PR with the REST command in [Opening a PR](../references/cloud-session-pr-reads.md#opening-a-pr). Opening a PR does not start a babysit.
+1. **Clean.** A new agent that did not write the code does this on the diff of the branch: `deslop` for the code, `no-comments` for the comments. Behavior stays the same. The cleaning is its own commit. Prove it again, and revert it if a check fails. Write what it removed under `## Cleaning` in `.shaztack/<task>/review.md`.
+2. **Review.** Run `thermo-nuclear-code-quality-review`, only on this diff. For a one-way door also run `interrogate`. A finding counts only with a command and its output, or with a line and an input that goes wrong. Write the result under `## Findings`. Ask these questions too:
+   - Read the request sentence by sentence, not the design. Which sentence has no run that proves it? Write one row for each sentence under `## Request sentence by sentence`: its words, quoted, and the run that proves it. Never put several rules in one row, because a missing one hides there.
+   - Which input does the code refuse, although no words demand it? List each value, spelling and form that the request shows, also in its examples, comments and defaults. Try each one in the other places where it can stand. Write one row for each try under `## Refused input`: the input, the place, the result, and the words that demand a refusal. A refusal without such words is a bug.
+   - Who else reaches the changed place, and does it still work there?
+   - Is there now a second place that decides the same thing?
+   - Did an existing test lose an assertion?
+3. **Prove** the last commit: `sh "<scripts>/prove.sh" <commit> '<check command>'`. Skip this if the same commit already passed the same check. A repair after the review is a new commit, so the reviewer looks at it too. Then write its full hash as `Commit: <hash>` in `review.md`.
+4. **Write the text** to `.shaztack/<task>/pr.md`, and run `unslop` on it. Open [the template and its rules](pull-request.md) first, and follow them.
+5. Check that nothing from a knowledge base is in the diff or in the text without the yes of the user.
+6. Show the text to the user. Push and open the pull request only when they ask.

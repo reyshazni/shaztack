@@ -1,0 +1,31 @@
+# Build
+
+How the orchestrator gives slices to workers, and checks them. The orchestrator does not write the code itself, also not when it is short. Only a `small` change needs no worker.
+
+## One slice
+
+Start `shaztack:worker`, a new one for each slice and never two slices in one brief, in the background and without a name. It has its own worktree. Its brief stands alone:
+
+- the goal in the words of the user, and the slice
+- the base commit, as a full hash
+- the paths of the design and the trace, not their text
+- the files of the forecast, and the check command
+
+While it works, stay free for the user. The report of a worker is a claim. For each finished slice:
+
+1. Compare the changed files with the forecast. A file outside it needs an explanation first.
+2. Run `sh "<scripts>/prove.sh" <commit> '<check command>'` with the check command of the design, letter for letter. It checks the commit in a clean copy and keeps the proof.
+3. Make sure that the main folder did not change: `git status --porcelain`. A change of the user is not yours to commit or to remove. Add the line that `flow.py` prints for it to `not-ours` in the folder of the task.
+4. Move the feature branch with `git merge --ff-only <commit>`. If git stops because the user changed the same file, ask the user. Never stash, reset or commit their change yourself.
+5. Tell the user what works now, what to look at, the proof, and what comes next.
+
+A worker that asks something gets its answer with `SendMessage`. After two failed workers on one slice, stop and show what is known. If two repairs with one idea fail, [test the idea](../principles/attack-the-premise.md) before the third.
+
+## When the user changes something in the middle
+
+Check the claim and its effect against the code first. Judge the door again.
+
+- **No problem:** do it. Correct the design first, then the code, as if the wish was known from the first day.
+- **A real problem:** object once, with the evidence, the effect and your recommendation. Then do what the user decides.
+
+An idea for another task goes to `.shaztack/ideas.md`. A question is not an order to change something.

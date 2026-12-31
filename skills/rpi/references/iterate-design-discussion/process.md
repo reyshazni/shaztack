@@ -30,8 +30,6 @@ Use headers that state the section's main point. Update diagrams and any linked 
 
 ## 6. Continue the Interview or Hand Off
 
-Offer to open the document for review in VS Code, Cursor, or the user's preferred editor or browser.
-
 While choices remain, read `$SKILLBASE/references/iterate-design-discussion/references/design_discussion_final_answer.md` and present the next question when the user wants to continue.
 
 When the user has settled every design choice, read `$SKILLBASE/references/iterate-design-discussion/references/design_discussion_final_answer_resolved.md` and suggest an outline or direct implementation.

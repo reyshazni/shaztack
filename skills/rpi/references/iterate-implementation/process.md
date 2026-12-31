@@ -23,5 +23,3 @@ Implement the confirmed fix following existing patterns. Add a regression test w
 ## 5. Read the Final-Answer Template and Respond
 
 Read `$SKILLBASE/references/iterate-implementation/references/iterate_implementation_final_answer.md` and report the change, evidence, and remaining review steps.
-
-When a workflow document was updated, offer to open it for review in VS Code, Cursor, or the user's preferred editor or browser.

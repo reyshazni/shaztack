@@ -9,7 +9,9 @@ Help the user research a change, work through its design, and implement it. Foll
 
 `$SKILLBASE` means the directory containing this `SKILL.md`.
 
-`<rpi-invocation>` in templates means the host's skill command: `$rpi` in Codex, `/rpi` in Claude Code, or its plugin-qualified name when the host exposes one. Render next commands with that native invocation.
+`<rpi-invocation>` in templates means `/shaztack:rpi`.
+
+Before a PRD, a design or an outline is final, settle what is unclear with `clarify`.
 
 ## Choose the Step
 
@@ -40,13 +42,13 @@ Update an existing document by default; create one when needed or requested. Whe
 
 Use the directory supplied by the user.
 
-Otherwise, look for existing task directories in `.agents/artifacts/` whose names and workflow filenames match the request or current task branch. Reuse an obvious match without asking. If a directory looks close but could belong to a different task, or several directories look plausible, ask the user which to use before writing. Read only documents allowed by the selected phase when checking a match.
+Otherwise, look for existing task directories in `.shaztack/` whose names and workflow filenames match the request or current task branch. Reuse an obvious match without asking. If a directory looks close but could belong to a different task, or several directories look plausible, ask the user which to use before writing. Read only documents allowed by the selected phase when checking a match.
 
-When no existing directory fits, use `.agents/artifacts/<branch-name>` with `/` replaced by `-` if the branch identifies the task. On `main`, or when no branch identifies the task, choose a short kebab-case slug from the request and use `.agents/artifacts/<task-slug>` without asking for approval. State the selected path and reuse or create the directory as needed.
+When no existing directory fits, use `.shaztack/<branch-name>` with `/` replaced by `-` if the branch identifies the task. On `main`, or when no branch identifies the task, choose a short kebab-case slug from the request and use `.shaztack/<task-slug>` without asking for approval. State the selected path and reuse or create the directory as needed.
 
 Save at the selected path. If the sandbox blocks writes there, ask for scoped write access or a writable task directory and wait for the user's choice.
 
-The RPI framework authors recommend not committing the artifacts.
+Never commit this folder. If it is new, first write `.shaztack/.gitignore` with the single line `*`.
 
 Number new workflow documents using the next available `NN-` prefix in the task directory. Keep the existing path when updating a document. Save supporting mockups and diagrams beside the documents and link them as ordinary local files.
 
@@ -64,18 +66,5 @@ Use artifact filenames to locate the current phase when asked what's next, then 
 
 ## Use Subagents
 
-Use the bundled agent instructions for `codebase-locator`, `codebase-analyzer`, `codebase-pattern-finder`, `web-search-researcher`, and `outline-implementer-agent` as directed by each phase.
+Start these agents with the prefix `shaztack:`: `codebase-locator`, `codebase-analyzer`, `codebase-pattern-finder`, `web-search-researcher`, and `outline-implementer-agent` as directed by each phase.
 
-<important if="you do not have an Agent() or Task() or other tool for running subagents">
-  read the subagent instructions from $SKILLBASE/references/subagents/SUBAGENT_NAME.md
-</important>
-
-<important if="you have a tool for running subagents or delegated sessions, but the named subagents are not available">
-  read the subagent instructions from $SKILLBASE/references/subagents/SUBAGENT_NAME.md and pass them into the subagent with your main prompt, with
-<instructions>
-REFERENCE_CONTENTS
-</instructions>
-<message>
-YOUR_MESSAGE ON WHAT TO LOOK FOR OR BUILD
-</message>
-</important>

@@ -44,8 +44,6 @@ For visual choices, save a focused HTML mockup or diagram beside the document an
 
 ## 6. Read the Appropriate Final-Answer Template
 
-Offer to open the document for review in VS Code, Cursor, or the user's preferred editor or browser.
-
 While choices remain open, read `$SKILLBASE/references/create-design-discussion/references/design_discussion_final_answer.md` and fill it with the document path and next question.
 
 When the user has settled every design choice, read `$SKILLBASE/references/create-design-discussion/references/design_discussion_final_answer_resolved.md`. Use `$SKILLBASE/references/workflow.md` for the next command. Offer an outline or direct implementation.

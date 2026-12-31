@@ -50,5 +50,3 @@ Distinguish tests read from checks run. Support claims that a check passed with 
 ## 7. Read the Final-Answer Template and Respond
 
 Read `$SKILLBASE/references/iterate-research/references/research_final_answer.md` and respond using that template. For a chosen workflow, use `$SKILLBASE/references/workflow.md` to suggest the next step with the task directory and flow. For standalone research, use the saved-document and review portions as the complete response.
-
-Offer to open the document for review in VS Code, Cursor, or the user's preferred editor or browser.

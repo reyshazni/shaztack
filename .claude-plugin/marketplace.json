@@ -1,0 +1,5 @@
+{
+  "name": "shaztack",
+  "owner": { "name": "reyshazni" },
+  "plugins": [{ "name": "shaztack", "source": "./", "description": "From an idea or a ticket to a reviewed branch, with code that stays easy to change." }]
+}

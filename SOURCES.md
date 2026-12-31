@@ -15,17 +15,25 @@ shaztack starts from the work of others and changes it. This page says where eac
 
 | Part | Source | Changed |
 |---|---|---|
-| `skills/go` | pstack, `poteto-mode` with 10 of its playbooks | Renamed |
-| `skills/architect`, `arena`, `interrogate`, `how`, `why`, `blast-radius`, `correct` | pstack | No |
-| `skills/no-comments`, `unslop`, `technical-writing`, `show-me-your-work` | pstack | No |
-| `skills/create-verification-skill`, `maintain-verification-skill` | pstack | No |
-| `skills/principle-*` | pstack, 18 of its principles | No |
+| `skills/go/SKILL.md` | Ours, with the idea of one entry from pstack `poteto-mode` | Written again as a router |
+| `skills/go/playbooks/trace.md`, `build.md`, `checks.md` | Ours | New |
+| `skills/clarify` | Ours, with the rules for requirements with two meanings from kuli-code | New |
+| `skills/go/playbooks/feature.md`, `opening-a-pr.md`, `resume.md` | pstack | Written again on the same idea |
+| `skills/go/playbooks/bug-fix.md`, `refactoring.md`, `investigation.md`, `prototype.md`, `runtime-forensics.md` | pstack | Our worker, our names. Bug fix also proves that the repair is the reason |
+| `skills/go/principles/` | pstack, 18 of its principles | Files of `go`, not skills of their own |
+| `skills/architect` | pstack | Calls first, and always a stop for the user |
+| `skills/arena`, `interrogate` | pstack | Two models, no settings sheet |
+| `skills/arena/engineers/` | Ours. Each profile names its sources | New |
+| `skills/rfc` | Ours, with rules from published practice: [Squarespace](https://engineering.squarespace.com/blog/2019/the-power-of-yes-if) for "yes, if", [RFC 7282](https://www.rfc-editor.org/rfc/rfc7282.html) for objections that count more than votes, [Amazon](https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm) for one-way doors, [Google](https://www.industrialempathy.com/posts/design-docs-at-google/) for options with their price | New. The ready check has no source |
+| `skills/how`, `why`, `blast-radius`, `correct`, `no-comments`, `unslop`, `technical-writing`, `show-me-your-work`, `create-verification-skill`, `maintain-verification-skill` | pstack | Text for other agents removed |
 | `skills/deslop` | cursor-team-kit | No |
-| `skills/thermo-nuclear-code-quality-review` | thermos | No |
-| `skills/rpi` | HumanLayer skills | No |
-| `agents/poteto-agent.md`, `comment-sicko.md` | pstack | No |
-| `agents/thermo-nuclear-code-quality-review-subagent.md` | thermos | No |
+| `skills/thermo-nuclear-code-quality-review` | thermos | Names only |
+| `skills/rpi` | HumanLayer skills | Notes in `.shaztack/`, our agent names, no offer to open an editor |
+| `agents/worker.md` | Ours. The rule of a worker with a complete brief is from pstack | New |
+| `agents/comment-sicko.md` | pstack | No |
+| `agents/thermo-nuclear-code-quality-review-subagent.md` | thermos | Names only |
 | `agents/codebase-*.md`, `outline-implementer-agent.md`, `web-search-researcher.md` | HumanLayer skills | No |
-| `benchmark/` | kuli-code, by the author of shaztack | A side for `rpi`, medium effort |
+| `skills/kb`, `skills/troubleshoot`, `scripts/` | Ours. The method of `troubleshoot` is from the earlier skills of the author | New |
+| `benchmark/` | kuli-code, by the author of shaztack | Sides for `rpi` and shaztack in place of kuli-code, medium effort, strict steps, removes containers of a dead run |
 
 A part that is not in this table is written for shaztack.

@@ -32,8 +32,6 @@ When a diagram needs more room, save a focused `diagram-<description>.html` file
 
 Ask the user to review **System Design** from start to finish. Incorporate feedback and get their approval before moving to program design.
 
-At each section review, offer to open the document in VS Code, Cursor, or the user's preferred editor or browser.
-
 ## 5. Discuss Program Design
 
 Show the code shape that implements the system. Include concrete code views in the discussion: call trees, component trees with state and package boundaries, file-tree changes, dependency-injection maps, method signatures, or pseudocode.
