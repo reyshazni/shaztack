@@ -5,7 +5,7 @@ A new project gets one check command in its first slice, such as `make check`, a
 | Project | Format and lint | Limit on complex functions |
 |---|---|---|
 | Go | `golangci-lint` | `gocognit` |
-| Python | `ruff format --check` and `ruff check` | `C901` at 10, in `ruff.toml`. Never a `pyproject.toml` without a `[project]` table |
+| Python | `ruff format --check` and `ruff check`, with `A005` and `strict-checking = true` under `lint.flake8-builtins`, so that no file takes the name of a standard module | `C901` at 10, in `ruff.toml`. Never a `pyproject.toml` without a `[project]` table |
 | TypeScript | `prettier --check`, `eslint` | the `complexity` rule of `eslint` |
 | Terraform | `terraform fmt -check`, `terraform validate`, `tflint` | |
 | Kubernetes manifests | `kubeconform` | |

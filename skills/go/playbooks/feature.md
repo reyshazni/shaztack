@@ -24,3 +24,4 @@ Name the smell, the line, and the next change that it makes harder. Without all 
 - Own code for what a library does
 - A failure that becomes an empty or normal answer
 - A test that knows the inside of the code
+- A test file for more than one part of the product

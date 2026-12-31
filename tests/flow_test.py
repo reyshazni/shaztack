@@ -1,15 +1,13 @@
-"""prove.sh, flow.py and kb.sh in a throwaway repo. kb.sh gets a fake keel."""
+"""flow.py: the next open step, and READY only with all evidence."""
 
-import os
 import re
 import subprocess
 import sys
-import tempfile
 import time
 import unittest
-from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+from throwaway_repo import SCRIPTS, RepoTest
+
 CHECK = "test -f built.txt"
 NOTES = {
     "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Who else uses it\nnobody\n## Forecast\nbuilt.txt",
@@ -18,130 +16,6 @@ NOTES = {
     "review": "Commit: HEAD\n## Cleaning\nx\n## Request sentence by sentence\nx\n## Refused input\nx\n## Findings\nx",
     "pr": "Why",
 }
-
-
-class RepoTest(unittest.TestCase):
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.repo = Path(temp.name).resolve() / "repo"
-        self.repo.mkdir()
-        self.env = os.environ | {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
-        self.sh("git init -q -b main && git config user.name dev && git config user.email dev@example.com")
-        self.commit("good.txt", "good")
-
-    def prove(self, commit, check):
-        done = subprocess.run(["sh", SCRIPTS / "prove.sh", commit, check], cwd=self.repo, env=self.env, capture_output=True, text=True)
-        return done.returncode, done.stdout.partition(" ")[0]
-
-    def commit(self, name, text):
-        (self.repo / name).write_text(text)
-        self.sh(f"git add -A && git commit -qm 'change {name}'")
-
-    def sh(self, command):
-        return subprocess.run(command, shell=True, cwd=self.repo, env=self.env, capture_output=True, text=True, check=True)
-
-    def workspace(self, name):
-        """What `keel workspace` leaves around the repo."""
-        kb = self.repo.parent / name
-        kb.mkdir()
-        (kb / "keel.yaml").touch()
-        (self.repo.parent / ".claude").mkdir(exist_ok=True)
-        (self.repo.parent / ".claude/settings.json").write_text('{"permissions": {"allow": ["Bash(keel search:*)"]}}')
-        return kb
-
-    def fake_keel(self):
-        kb = self.repo.parent / "elsewhere/my kb"
-        kb.mkdir(parents=True)
-        (kb / "keel.yaml").touch()
-        keel = self.repo.parent / "keel"
-        keel.write_text("#!/bin/sh\nprintf '%s|' \"$@\"\n")
-        keel.chmod(0o755)
-        self.env["PATH"] = f"{self.repo.parent}:{self.env['PATH']}"
-        return kb
-
-
-class ScriptsTest(RepoTest):
-    def test_a_good_commit_is_proven(self):
-        self.assertEqual(self.prove("HEAD", "grep -q good good.txt"), (0, "PROVEN"))
-
-    def test_a_failing_check_is_not(self):
-        self.assertEqual(self.prove("HEAD", "exit 7"), (1, "FAILED"))
-
-    def test_a_file_that_was_not_committed_does_not_count(self):
-        (self.repo / "forgotten.txt").write_text("here")
-        self.assertEqual(self.prove("HEAD", "test -f forgotten.txt"), (1, "FAILED"))
-
-    def test_an_older_commit_is_checked_as_it_was(self):
-        self.commit("good.txt", "changed")
-        self.assertEqual(self.prove("HEAD~1", "grep -q good good.txt"), (0, "PROVEN"))
-
-    def test_a_check_that_fails_later_takes_back_its_proof(self):
-        flag = self.repo.parent / "flag"
-        flag.touch()
-        self.prove("HEAD", "true")
-        self.assertEqual(self.prove("HEAD", f"test -f {flag}"), (0, "PROVEN"))
-        flag.unlink()
-        self.assertEqual(self.prove("HEAD", f"test -f {flag}"), (1, "FAILED"))
-        proof = self.repo / ".shaztack/proof" / self.sh("git rev-parse HEAD").stdout.strip()
-        self.assertEqual(proof.read_text(), "true\n")
-
-    def test_an_unknown_commit_is_an_error(self):
-        self.assertEqual(self.prove("nope", "true")[0], 2)
-
-    def test_it_leaves_nothing_behind(self):
-        self.prove("HEAD", "touch new.txt; false")
-        self.assertEqual(self.sh("git worktree list").stdout.count("\n"), 1)
-        self.assertEqual(self.sh("git status --porcelain").stdout, "")
-
-    def test_kb_runs_keel_in_the_kb_of_the_repo(self):
-        kb = self.fake_keel()
-        self.sh(f"git config shaztack.kb '{kb}'")
-        found = self.kb("search", "two words", "--json")
-        self.assertEqual((found.returncode, found.stdout), (0, f"-C|{kb}|search|two words|--json|"))
-
-    def test_kb_is_optional(self):
-        self.fake_keel()
-        self.assertEqual(self.kb("search", "x").returncode, 3)
-
-    def test_a_wrong_kb_folder_is_an_error_and_not_no_kb(self):
-        self.fake_keel()
-        self.sh("git config shaztack.kb /does/not/exist")
-        self.assertEqual(self.kb("search", "x").returncode, 1)
-
-    def test_the_kb_of_the_keel_workspace_is_found(self):
-        self.fake_keel()
-        kb = self.workspace("team-kb")
-        self.assertEqual(self.kb().stdout.strip(), str(kb))
-        self.assertEqual(self.kb("search", "x").stdout, f"-C|{kb}|search|x|")
-        away = tempfile.TemporaryDirectory()
-        self.addCleanup(away.cleanup)
-        self.sh(f"git worktree add -q --detach '{away.name}/tree'")
-        done = subprocess.run(["sh", SCRIPTS / "kb.sh"], cwd=f"{away.name}/tree", env=self.env, capture_output=True, text=True)
-        self.assertEqual(done.stdout.strip(), str(kb))
-
-    def test_a_kb_nearby_without_a_workspace_is_not_used(self):
-        self.fake_keel()
-        self.workspace("test-kb")
-        (self.repo.parent / ".claude/settings.json").unlink()
-        self.assertEqual(self.kb().returncode, 3)
-
-    def test_several_kbs_are_a_question(self):
-        self.fake_keel()
-        self.workspace("one")
-        self.workspace("two")
-        found = self.kb()
-        self.assertEqual(found.returncode, 3)
-        self.assertIn("Several", found.stderr)
-
-    def test_the_kb_can_be_turned_off(self):
-        self.fake_keel()
-        self.workspace("team-kb")
-        self.sh("git config shaztack.kb none")
-        self.assertEqual(self.kb().returncode, 3)
-
-    def kb(self, *args):
-        return subprocess.run(["sh", SCRIPTS / "kb.sh", *args], cwd=self.repo, env=self.env, capture_output=True, text=True)
 
 
 class FlowTest(RepoTest):
@@ -313,6 +187,28 @@ class FlowTest(RepoTest):
         self.finish("feature")
         self.note("design", "# The calls, shape, later changes and slices\n" + NOTES["design"].replace("## Shape\nx\n", ""))
         self.assertEqual(self.flow(), "give it a shape")
+
+    def test_a_file_that_grew_large_needs_a_reason(self):
+        self.commit("old.py", "x\n" * 500)
+        self.run_flow("feature")
+        self.commit("old.py", "y\n" * 499)
+        self.commit("lines.json", "1\n" * 900)
+        self.commit("edge.py", "x\n" * 400)
+        self.finish("feature")
+        self.assertEqual(self.flow(), "READY")
+        self.commit("tests.py", "x\n" * 401)
+        self.finish("feature")
+        self.assertIn("tests.py (401 lines)", self.run_flow().stdout)
+        self.note("review", NOTES["review"] + "\n## Large files\ntests.py: the calls of one parser")
+        self.assertEqual(self.flow(), "READY")
+
+    def test_a_large_file_in_a_repo_without_a_commit_at_the_start(self):
+        self.sh("rm -rf .git .shaztack && git init -q -b main && git config user.name dev && git config user.email d@example.com")
+        self.sh("rm *")
+        self.run_flow("feature")
+        self.commit("app.py", "x\n" * 401)
+        self.finish("feature")
+        self.assertEqual(self.flow(), "clean and review")
 
     def test_a_second_review_counts(self):
         self.finish("feature")

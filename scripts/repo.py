@@ -14,9 +14,27 @@ def builds_on(commit, start):
     return succeeds("git", "merge-base", "--is-ancestor", start, commit)
 
 
+def is_code(name):
+    return Path(name).suffix not in ("", ".md", ".txt", ".json", ".lock", ".sum", ".csv", ".svg")
+
+
 def has_code():
-    files = [Path(name) for name in entries("git", "ls-files", "-z", ":/")]
-    return any(file.suffix not in ("", ".md", ".txt") for file in files)
+    return any(is_code(name) for name in entries("git", "ls-files", "-z", ":/"))
+
+
+def grown_over(limit, start, commit):
+    """The code files that have more lines than the limit, and more than at the start. With their lines."""
+    base = start or output("git", "hash-object", "-t", "tree", "/dev/null")
+    changed = entries("git", "diff", "--diff-filter=d", "--no-renames", "--name-only", "-z", base, commit)
+    sizes = {name: lines_in(commit, name) for name in changed if is_code(name)}
+    return {name: size for name, size in sizes.items() if size > max(limit, lines_in(start, name))}
+
+
+def lines_in(commit, name):
+    """0 for a file that is not there."""
+    if not commit or not succeeds("git", "cat-file", "-e", f"{commit}:{name}"):
+        return 0
+    return subprocess.run(["git", "show", f"{commit}:{name}"], stdout=subprocess.PIPE, check=True).stdout.count(b"\n")
 
 
 def uncommitted():
@@ -46,7 +64,7 @@ def entries(*command):
 
 
 def succeeds(*command):
-    return subprocess.run(command, stdout=subprocess.DEVNULL, check=False).returncode == 0
+    return subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False).returncode == 0
 
 
 def output(*command):

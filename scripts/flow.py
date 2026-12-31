@@ -116,6 +116,16 @@ def review_of_the_last_commit(text, task):
     return [] if task.commit in reviewed else [f'a line "Commit: {task.commit}", after a review of this commit']
 
 
+def a_reason_for_each_large_file(text, task):
+    """The number only starts the question. A file with one reason to change can be long."""
+    large = repo.grown_over(400, task.start, task.commit)
+    return [
+        f'a row under "## Large files" for {name} ({lines} lines): its one reason to change. Without one, split it'
+        for name, lines in large.items()
+        if name not in text
+    ]
+
+
 def new_commit(task):
     if task.commit in (None, task.start):
         return ["a commit since the start of the task"]
@@ -168,6 +178,7 @@ REVIEW = Step(
             "review.md",
             headings("Cleaning", "Request sentence by sentence", "Refused input", "Findings"),
             review_of_the_last_commit,
+            a_reason_for_each_large_file,
         ),
     ),
     ("go/playbooks/opening-a-pr.md",),
