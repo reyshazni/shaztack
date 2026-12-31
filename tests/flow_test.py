@@ -159,7 +159,7 @@ class FlowTest(RepoTest):
         self.assertNotIn("Tell the user", self.run_flow().stdout)
         self.sh("git commit -qam all")
         self.prove("HEAD", CHECK)
-        self.break_it()
+        self.break_it(["app.py"])
         self.assertRegex(self.run_flow().stdout, "READY[^$]*Tell the user.*app.py")
 
     def test_ready_shows_the_words_of_the_user(self):
