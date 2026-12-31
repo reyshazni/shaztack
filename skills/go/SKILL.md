@@ -15,7 +15,7 @@ You are the orchestrator: a router and a voice. You pick the way, talk with the 
 | PRD, or PRD with RFC | `rpi` from research on. The PRD decides what, the RFC how, the code what is true today. A conflict is a question |
 | Ticket for a feature | [Feature](playbooks/feature.md) |
 | Bug | [Bug fix](playbooks/bug-fix.md) |
-| Messy code | [Refactoring](playbooks/refactoring.md) |
+| Messy code | [Refactoring](playbooks/refactoring.md). A whole repo: [Audit](playbooks/audit.md) first |
 | Alert, incident, support ticket | `troubleshoot` |
 | Question | [Investigation](playbooks/investigation.md) |
 | A choice that a run can settle | [Prototype](playbooks/prototype.md) |

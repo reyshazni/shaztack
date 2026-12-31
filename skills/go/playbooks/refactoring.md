@@ -4,6 +4,8 @@
 
 If the cleanup reveals a missing feature or a real bug, split it out and ship the structural change first against the pinned contract. A redesign is allowed, but name it and route to Feature. Large or cross-cutting structural work needs an approved shape first: run `architect`, then the Feature playbook. This playbook is the focused-to-medium change.
 
+For a whole repo, or if the user does not know where to start, do an [audit](audit.md) first. For Go, the target follows [Go code](go-code.md).
+
 Write the [trace](trace.md) first, and give the moves to a worker as [Build](build.md) says.
 
 1. Pin the behavior contract first. Trace the affected subsystem to learn the contract, then write a characterization test, snapshot, or equivalence harness that captures current behavior before any structure moves. If the area has no coverage, write the pin before touching structure. Type check and lint are not a pin.
