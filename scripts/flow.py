@@ -199,7 +199,7 @@ def shape(playbook):
         (
             in_note(
                 "design.md",
-                headings("Calls", "Shape", "Later changes", "Slices"),
+                headings("Libraries", "Calls", "Shape", "Later changes", "Slices"),
                 line("Check", "the one check command in backticks"),
                 line("Lint", "the linter and its limit for complex functions, or why not"),
                 words_of_the_user("Approved"),
@@ -207,7 +207,7 @@ def shape(playbook):
                 rfc_of_one_way_doors,
             ),
         ),
-        ("architect/SKILL.md", f"go/playbooks/{playbook}", "go/playbooks/checks.md"),
+        ("go/playbooks/libraries.md", "architect/SKILL.md", f"go/playbooks/{playbook}", "go/playbooks/checks.md"),
     )
 
 

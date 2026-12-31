@@ -20,7 +20,7 @@ Rules:
 - **Structure:** one owner for each rule and each state. No new flag for a special case, no layer that only forwards, no file with a second reason to change.
 - **Tests:** test what a user of the code sees, once for each behavior. A test must fail when the behavior breaks, and pass when only the inside changes. No test for what a type or a library already guarantees. Put the setup in one helper and keep the bodies short. One test file for one part of the product, next to the file that the design names for it.
 - **Comments:** none. Names explain the code. Allowed are a license, docs that the repo requires for a public API, a link, and one line on what an outside dependency forces.
-- **Libraries:** use the ones that are installed. For a behavior that you depend on, read the real code of the installed version or run it.
+- **Libraries:** use the ones that the design names, and install them if needed. Do not rebuild a part of them. If you are about to write more than about 50 lines for a problem that others had too, and the design does not name it, stop and ask. For a behavior that you depend on, read the real code of the installed version or run it.
 - Never weaken a test, a check or a lint rule to make it pass.
 - After two failed repairs with one idea, stop and report what you learned.
 

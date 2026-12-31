@@ -60,7 +60,7 @@ When two disagree, the higher one wins. When you choose between two ways, name t
 2. **Proof before trust.** A run, then the real code at the installed version, then the docs, then memory. Read the code of a library before you depend on what it does. More: [prove-it-works](principles/prove-it-works.md), [fix-root-causes](principles/fix-root-causes.md)
 3. **Easy to change.** More: [model-the-domain](principles/model-the-domain.md), [boundary-discipline](principles/boundary-discipline.md), [minimize-reader-load](principles/minimize-reader-load.md), [redesign-from-first-principles](principles/redesign-from-first-principles.md)
 4. **Remove before you add.** More: [laziness-protocol](principles/laziness-protocol.md), [subtract-before-you-add](principles/subtract-before-you-add.md)
-5. **Use what is proven.** An established library or structure before your own. For your own, name what the library lacks. Check a new library for known vulnerabilities on [osv.dev](https://osv.dev) while the work goes on.
+5. **Do not rebuild what exists.** If others solved the problem, use their library, when it is maintained and has no known vulnerability. More: [libraries](playbooks/libraries.md)
 6. **The user sees and decides.**
 7. **A mistake happens once.** More: [encode-lessons-in-structure](principles/encode-lessons-in-structure.md)
 

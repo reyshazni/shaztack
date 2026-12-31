@@ -12,7 +12,7 @@ CHECK = "test -f built.txt"
 NOTES = {
     "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Who else uses it\nnobody\n## Forecast\nbuilt.txt",
     "unclear": "None: the request has one sentence\n## Second reader\nfound nothing in the one sentence",
-    "design": f"## Calls\nx\n## Shape\nx\n## Later changes\nx\n## Slices\nx\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nDoor: two-way, one file",
+    "design": f"## Libraries\nnone, looked for parsing\n## Calls\nx\n## Shape\nx\n## Later changes\nx\n## Slices\nx\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nDoor: two-way, one file",
     "review": "Commit: HEAD\n## Cleaning\nx\n## Request sentence by sentence\nx\n## Refused input\nx\n## Findings\nx",
     "pr": "Why",
 }

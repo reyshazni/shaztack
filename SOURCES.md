@@ -16,7 +16,7 @@ shaztack starts from the work of others and changes it. This page says where eac
 | Part | Source | Changed |
 |---|---|---|
 | `skills/go/SKILL.md` | Ours, with the idea of one entry from pstack `poteto-mode` | Written again as a router |
-| `skills/go/playbooks/trace.md`, `build.md`, `checks.md` | Ours | New |
+| `skills/go/playbooks/trace.md`, `build.md`, `checks.md`, `libraries.md`, `pull-request.md` | Ours | New |
 | `skills/clarify` | Ours, with the rules for requirements with two meanings from kuli-code | New |
 | `skills/go/playbooks/feature.md`, `opening-a-pr.md`, `resume.md` | pstack | Written again on the same idea |
 | `skills/go/playbooks/bug-fix.md`, `refactoring.md`, `investigation.md`, `prototype.md`, `runtime-forensics.md` | pstack | Our worker, our names. Bug fix also proves that the repair is the reason |
