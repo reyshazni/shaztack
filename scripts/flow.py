@@ -103,8 +103,8 @@ def the_approved_page(text, task):
 
 
 def page_in(design, trace):
-    """Only a user interface has a look."""
-    parts = [*PAGE, "Look"] if has_text_under(design, "Look") else PAGE
+    """Stored data comes near the top, because the rest follows from it. The look is only for a user interface."""
+    parts = [name for name in (PAGE[0], "Data", *PAGE[1:], "Look") if name in PAGE or has_text_under(design, name)]
     return "\n\n".join(
         f"## {name}\n{text_under(note, name)}"
         for note, names in ((trace, UNDERSTOOD), (design, parts))
@@ -114,6 +114,51 @@ def page_in(design, trace):
 
 def version_of(page):
     return hashlib.sha256(page.encode()).hexdigest()[:8]
+
+
+def data_design(text, task):
+    """An arena for what is hard to change, a measurement for each change of stored data."""
+    tables = repo.changes_of_tables(task.start, task.commit) if task.commit else []
+    if stores_nothing(text) and tables and not values(text, "No data change"):
+        return [
+            f'a line "Data:" that is not "none", because {short(tables)} changes tables or indexes. '
+            'If it does not, a line "No data change: <why>"'
+        ]
+    if stores_nothing(text):
+        return []
+    one_way = not all(is_two_way(door) for door in values(text, "Data"))
+    if not one_way:
+        return headings("Data")(text, task) + in_note("data.md", headings("Facts", "Measured"))(task)
+    parts = ("Facts", "Designs", "Measured", "Judge", "Standard")
+    return a_drawing_of_the_data(text, task) + in_note("data.md", headings(*parts), each_rule_of_the_standard)(task)
+
+
+def a_drawing_of_the_data(text, _):
+    """In a code block, because a person sees a wrong relation in a drawing and reads over it in a text."""
+    return [] if "```" in text_under(text, "Data") else ['"## Data" with a drawing in a code block']
+
+
+def each_rule_of_the_standard(text, _):
+    rules = re.findall(r"^## (.*)", read(SKILLS / "data-design/standard.md"), re.MULTILINE)
+    answers = text_under(text, "Standard")
+    missing = [rule for rule in rules if rule != "Sources" and not values(answers, rule)]
+    return missing and [f'under "## Standard" a line "<rule>: <how it is met>" for: {", ".join(missing)}']
+
+
+def stores_nothing(text):
+    return all(re.match(r"`?none\b", value, re.IGNORECASE) for value in values(text, "Data"))
+
+
+def data_as_built(text, task):
+    return [] if stores_nothing(read(task.folder / "design.md")) else headings("Data as built")(text, task)
+
+
+def no_tables(task):
+    tables = repo.changes_of_tables(task.start, task.commit)
+    return tables and [
+        f"the design of stored data, because {short(tables)} changes tables or indexes. That is never small: "
+        f"run flow.py {task.folder.name} feature, or bug"
+    ]
 
 
 def the_reason_for_a_new_project(text, task):
@@ -317,6 +362,7 @@ REVIEW = Step(
                 "Cleaning", "Tried in the app", "Request sentence by sentence", "Refused input", "Tests", "Findings"
             ),
             tried_or_not,
+            data_as_built,
             review_of_the_last_commit,
             each_finding_has_an_end,
             a_reason_for_each_idle_test,
@@ -344,6 +390,8 @@ def shape(playbook):
                 line("Check", "the one check command in backticks"),
                 line("Lint", "the linter and its limit for complex functions, or why not"),
                 line("Door", "one-way or two-way, and why"),
+                line("Data", f"none, two-way or one-way, as {SKILLS / 'data-design/SKILL.md'} says"),
+                data_design,
                 the_reason_for_a_new_project,
                 rfc_of_one_way_doors,
                 the_approved_page,
@@ -379,7 +427,7 @@ KINDS = {
     "feature": with_a_shape("feature.md", trial_of_a_later_change),
     "bug": with_a_shape("bug-fix.md"),
     "refactoring": with_a_shape("refactoring.md", trial_of_a_later_change),
-    "small": (know(), clear(), BUILD, break_it(faults_caught), TEXT),
+    "small": (know(), clear(), BUILD._replace(evidence=(no_tables, *BUILD.evidence)), break_it(faults_caught), TEXT),
 }
 
 
@@ -416,6 +464,7 @@ FOR_THE_USER = (
     ("faults.md", "No faults", "Tell the user: no test was tried with a fault"),
     ("review.md", "Not tried", "Tell the user: not tried in the app"),
     ("review.md", "Refused", "Tell the user: a finding of the review stays"),
+    ("design.md", "No data change", "Tell the user: files that look like a change of tables are none"),
     ("design.md", "No twin", "Tell the user: no later change was tried"),
     ("../found.md", "Found", "Tell the user: a problem outside this task is open in found.md"),
 )

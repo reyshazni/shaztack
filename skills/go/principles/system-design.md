@@ -10,7 +10,7 @@ For a choice about data, services, storage or infrastructure.
 ## State
 
 - One service owns the writes of a table. The others ask it.
-- Choose storage from how data is read and written, and from what the team can operate. Name the product last. The key follows the most frequent read.
+- Choose storage from how data is read and written, and from what the team can operate. Name the product last. How to do it: `data-design`.
 - Before a cache, repair the query or add the index. A cache is new state that can be wrong, so give it a limit for its age.
 - For data that is read far more than it changes, build a new copy beside the old one and swap it in one step. Readers need no lock.
 - Prefer a direct call to an event, because the failure stays visible. An event fits when the sender does not care who reads it.

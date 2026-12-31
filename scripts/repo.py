@@ -38,6 +38,15 @@ def changed(start, commit):
     return entries("git", "diff", "--diff-filter=d", "--no-renames", "--name-only", "-z", start or empty_tree(), commit)
 
 
+def changes_of_tables(start, commit):
+    """The files of the product that change tables or indexes: a migration, a schema, or SQL inside the code."""
+    sql = "(CREATE|create|ALTER|alter|DROP|drop) ((UNIQUE|unique) )?(TABLE|table|INDEX|index)"
+    with_sql = entries("git", "diff", "--no-renames", "--name-only", "-z", f"-G{sql}", start or empty_tree(), commit)
+    folders = r"(^|/)(migrations?|migrate|alembic)/|(^|/)schema\.(rb|sql)$|\.prisma$"
+    named = [name for name in changed(start, commit) if re.search(folders, name)]
+    return [name for name in dict.fromkeys([*named, *with_sql]) if is_code(name) and not is_test(name)]
+
+
 def is_program(name):
     """Code that a test can run. A plan or a policy checks the rest, such as Terraform and manifests."""
     data = (".tf", ".tfvars", ".hcl", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".conf", ".html", ".css", ".xml")

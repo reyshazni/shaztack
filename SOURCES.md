@@ -20,6 +20,7 @@ shaztack starts from the work of others and changes it. This page says where eac
 | `skills/go/playbooks/audit.md`, `go-code.md`, `job-queues.md` | Ours, from the earlier skill `refactor-go` of the author. The names of smells are common, from Martin Fowler and refactoring.guru | Shorter, without the catalog of techniques and patterns |
 | `skills/go/principles/public-contract.md` | Ours, from the earlier skill `api-design` of the author | Shorter |
 | `skills/go/principles/system-design.md`, `platform-design.md` | Ours, from the earlier skill `principles` of the author | Shorter, without the names of teams |
+| `skills/data-design` | Ours, on the official docs of each store, the database guide of GitLab, and *SQL Antipatterns* by Bill Karwin for the names of cases. Each file names its sources | New |
 | `skills/clarify` | Ours, with the rules for requirements with two meanings from kuli-code | New |
 | `skills/go/playbooks/feature.md`, `opening-a-pr.md`, `resume.md` | pstack | Written again on the same idea |
 | `skills/go/playbooks/bug-fix.md`, `refactoring.md`, `investigation.md`, `prototype.md`, `runtime-forensics.md` | pstack | Our worker, our names. Bug fix also proves that the repair is the reason |

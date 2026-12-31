@@ -9,6 +9,7 @@ Adapted from pstack. The end of each playbook that changes code.
    - Which input does the code refuse, although no words demand it? List each value, spelling and form that the request shows, also in its examples, comments and defaults. Try each one in the other places where it can stand. Write one row for each try under `## Refused input`: the input, the place, the result, and the words that demand a refusal. A refusal without such words is a bug.
    - Who else reaches the changed place, and does it still work there? Compare the diff with `## Who else uses it` and `Safe because:` in `trace.md`. A changed place that is not there gets the same questions now.
    - Is there now a second place that decides the same thing?
+   - Does the diff store, copy or delete something, in any store, that the design does not show under `## Data`? That is a finding, and the design comes first.
    - Which new tests are left that failed in no log of the [faults](break.md)? Write under `## Tests` each one that you removed or merged, and each one that stays with the words of the request that it explains.
    - Did an existing test lose an assertion?
 4. **Prove** the last commit: `sh "<scripts>/prove.sh" <commit> '<check command>'`. Skip this if the same commit already passed the same check. A repair after the review is a new commit, so the reviewer looks at it too. Then write its full hash as `Commit: <hash>` in `review.md`.

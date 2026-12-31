@@ -26,9 +26,10 @@ Write it in `.shaztack/<task>/design.md`:
 ```
 
 - Write each part for a person who decides in two minutes: real names, short, no reasons that repeat.
+- If stored data changes, in any store, add `## Data` with a drawing, as the `data-design` skill says. It comes right after the input and output. In a new project, show it and ask about it before you work out the rest.
 - For a user interface, add `## Look` as the `frontend` skill says. It becomes the last part of the page.
 - If a part makes no sense for this work, write `Not needed: <why>` under its heading. Never invent something to fill it.
-- Below it, for you and the script: `## Later changes`, and the lines `Check:`, `Lint:`, `Door:`, and in a new project `PRD:`.
+- Below it, for you and the script: `## Later changes`, and the lines `Check:`, `Lint:`, `Door:`, `Data:`, and in a new project `PRD:`.
 
 When all of it is there, `flow.py` prints the page with its version. On top it puts from `trace.md` how it works today, why it is so, who else uses it with the proof that the change is safe, and what is not known. Do not write those again in the design. Show the user this page as it is, and end with the one question that they must decide. A summary or a link is not enough, because then they approve something that they did not see. After their answer, add `Approved: "<words of the user>"` and `Page: <version>`.
 

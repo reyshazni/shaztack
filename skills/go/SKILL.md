@@ -35,10 +35,10 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/flow.py" <task> <feature|bug|refactoring|
 
 It prints the first step that has no evidence, and the rules of that step. Do what it says, then run it again. Exit 1 only means that a step is open. If `python3` is missing or the script ends with exit 2 and you cannot correct the call, stop and tell the user. Never go on without it. The steps are: know how it works, settle what is unclear, give it a shape, build and prove, break it on purpose, clean and review, write the text.
 
-- `small` is a two-way door in one clear place of code that exists. It skips the shape and the review. A new project, command, feature or dependency is never `small`, also when it is short.
+- `small` is a two-way door in one clear place of code that exists. It skips the shape and the review. A new project, command, feature, table, index or dependency is never `small`.
 - **Never tell the user that work is finished before it prints READY.** You can always stop to ask the user or to wait for an approval. Say then what is open.
 - Write evidence only for what happened. Without a yes of the user there is no approval.
-- Use `rfc` for a one-way door with two real options, and `arena` for the first shape of a new project.
+- Use `rfc` for a one-way door with two real options, `arena` for the first shape of a new project, and `data-design` for anything stored: tables, IDs, Redis, buckets, NoSQL.
 - After READY, keep the lesson: `kb` for a fact about this system, `correct` when the same correction comes twice.
 
 In a playbook, `<scripts>` is `${CLAUDE_PLUGIN_ROOT}/scripts`.
