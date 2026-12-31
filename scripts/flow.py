@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from typing import Callable, NamedTuple, Optional
 
+import faults
 import repo
 from markdown import has_text_under, in_backticks, values
 
@@ -116,13 +117,15 @@ def review_of_the_last_commit(text, task):
     return [] if task.commit in reviewed else [f'a line "Commit: {task.commit}", after a review of this commit']
 
 
-def a_reason_for_each_large_file(text, task):
-    """The number only starts the question. A file with one reason to change can be long."""
-    large = repo.grown_over(400, task.start, task.commit)
+def each_finding_has_an_end(text, _):
+    """Open is no end. The user sees what was refused."""
+    found = len(values(text, "Finding"))
+    ended = len(values(text, "Fixed")) + len(values(text, "Refused"))
+    if found == ended and (found or values(text, "None")):
+        return []
     return [
-        f'a row under "## Large files" for {name} ({lines} lines): its one reason to change. Without one, split it'
-        for name, lines in large.items()
-        if name not in text
+        f'for each line "Finding:" one line "Fixed: <commit>" or "Refused: <why>", now {ended} for {found}. '
+        'Without a finding, one line "None: <what was searched>"'
     ]
 
 
@@ -152,6 +155,57 @@ def proof_of_the_last_commit(task):
     return [f"the proof of commit {task.commit} with: {check}" for check in checks if check not in proven]
 
 
+def faults_caught(task):
+    """The record of faults.py. Without one only if nothing changed that a test can run."""
+    folder = task.folder / "faults"
+    programs = [name for name in repo.changed(task.start, task.commit) if repo.is_program(name)]
+    if not programs and values(read(task.folder / "faults.md"), "No faults"):
+        return []
+    needed = faults.needed(task.start, task.commit)
+    if len(faults.patches(task.folder)) < needed:
+        without = "" if programs else f'. For a change that no test can run, "No faults: <why>" in {folder}.md'
+        return [f"{needed} or more faults in {folder}/<name>.patch{without}"]
+    untouched = [name for name in programs if name not in faults.files_hit(task.folder)]
+    if len(programs) - len(untouched) < min(needed, len(programs)):
+        return [f"faults in more of the changed files, such as {short(untouched)}"]
+    if faults.is_caught(task.folder, task.commit):
+        return []
+    script = shlex.quote(str(SCRIPTS / "faults.py"))
+    return [f"each fault caught by: python3 {script} {task.folder.name} {task.commit} '<test command>'"]
+
+
+def a_reason_for_each_idle_test(text, task):
+    idle = [name for name in faults.idle_tests(task.folder, task.start, task.commit) if name not in text]
+    return idle and [
+        f'under "## Tests" the rule of the request that each of these new tests explains, because no fault made them '
+        f"fail: {short(idle)}. Otherwise remove it, or merge it into a table"
+    ]
+
+
+def trial_of_a_later_change(task):
+    """The check passes with the patch on the last commit. A patch that is empty or does not apply fails."""
+    patch = task.folder / "trial.patch"
+    if values(read(task.folder / "design.md"), "No twin"):
+        return []
+    if not patch.exists():
+        return [
+            f"{patch}, a later change of the design that was tried, "
+            'or "No twin: <why nothing here comes in kinds>" in design.md'
+        ]
+    if not any(repo.is_code(name) and not repo.is_test(name) for name in trial_files(task)):
+        return [f"a {patch} that changes the product"]
+    check = f"git apply {shlex.quote(str(patch))} && ({' && '.join(needed_checks(task))})"
+    if check in proofs(task):
+        return []
+    return [
+        f"the trial on the last commit: sh {shlex.quote(str(SCRIPTS / 'prove.sh'))} {task.commit} {shlex.quote(check)}"
+    ]
+
+
+def trial_files(task):
+    return repo.names_in(task.folder / "trial.patch", task.folder.parent.parent)
+
+
 # Steps and kinds.
 
 
@@ -171,14 +225,21 @@ BUILD = Step(
     (new_commit, everything_committed, proof_of_the_last_commit),
     ("go/playbooks/build.md",),
 )
+
+
+def break_it(*evidence):
+    return Step("break it on purpose", evidence, ("go/playbooks/break.md",))
+
+
 REVIEW = Step(
     "clean and review",
     (
         in_note(
             "review.md",
-            headings("Cleaning", "Request sentence by sentence", "Refused input", "Findings"),
+            headings("Cleaning", "Request sentence by sentence", "Refused input", "Tests", "Findings"),
             review_of_the_last_commit,
-            a_reason_for_each_large_file,
+            each_finding_has_an_end,
+            a_reason_for_each_idle_test,
         ),
     ),
     ("go/playbooks/opening-a-pr.md",),
@@ -211,15 +272,23 @@ def shape(playbook):
     )
 
 
-def with_a_shape(playbook):
-    return (KNOW, clear(headings("Second reader")), shape(playbook), BUILD, REVIEW, TEXT)
+def with_a_shape(playbook, *trial):
+    return (
+        KNOW,
+        clear(headings("Second reader")),
+        shape(playbook),
+        BUILD,
+        break_it(faults_caught, *trial),
+        REVIEW,
+        TEXT,
+    )
 
 
 KINDS = {
-    "feature": with_a_shape("feature.md"),
+    "feature": with_a_shape("feature.md", trial_of_a_later_change),
     "bug": with_a_shape("bug-fix.md"),
-    "refactoring": with_a_shape("refactoring.md"),
-    "small": (KNOW, clear(), BUILD, TEXT),
+    "refactoring": with_a_shape("refactoring.md", trial_of_a_later_change),
+    "small": (KNOW, clear(), BUILD, break_it(faults_caught), TEXT),
 }
 
 
@@ -255,6 +324,15 @@ def print_ready(task):
     print(f"READY {task.folder.name}: commit {task.commit}, proven with: {', '.join(needed_checks(task)) or 'nothing'}")
     for words in values(read(task.folder / "design.md"), "Approved"):
         print(f"Approved by the user: {words}")
+    for why in values(read(task.folder / "faults.md"), "No faults"):
+        print(f"Tell the user: no test was tried with a fault: {why}")
+    for why in values(read(task.folder / "review.md"), "Refused"):
+        print(f"Tell the user: a finding of the review stays: {why}")
+    for why in values(read(task.folder / "design.md"), "No twin"):
+        print(f"Tell the user: no later change was tried: {why}")
+    trial = task.folder / "trial.patch"
+    if trial.exists():
+        print(f"A later change was tried. It touched: {', '.join(trial_files(task))}")
     kb = knowledge_base()
     if kb:
         print(f"If this task taught something about the system, offer it to the user for {kb}, with the kb skill")

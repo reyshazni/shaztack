@@ -1,6 +1,6 @@
 # Checks
 
-A new project gets one check command in its first slice, such as `make check`, and CI that runs it. It covers format, lint, a limit on complex functions, and tests. Pin the tools in the project, so that a fresh clone can run it.
+A new project gets one check command in its first slice, such as `make check`, and CI that runs it. It covers format, lint, a limit on complex functions, and tests. A second command, such as `make test`, runs only the tests. Both work in a clean copy. Pin the tools in the project, so that a fresh clone can run it.
 
 | Project | Format and lint | Limit on complex functions |
 |---|---|---|

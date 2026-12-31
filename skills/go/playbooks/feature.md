@@ -2,7 +2,7 @@
 
 Adapted from the feature playbook of pstack.
 
-1. Play three likely later changes and list the files that each one touches. If a small change touches many places, choose another shape.
+1. Play three likely later changes and list the files that each one touches. One of them adds one more of a kind that this work brings, such as one more option, type or rule. Another agent will [build it](break.md) on the finished code with only these files. If a small change touches many places, choose another shape.
 2. Cut it into slices. Each one works end to end and can be reverted alone. The first one crosses the riskiest part. A one-way door gets its own slice.
 3. In a new project, the user also reads the code of the first slice, because later slices copy it.
 4. In a new project, the first slice also adds the [check command](checks.md).

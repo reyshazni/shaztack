@@ -8,14 +8,21 @@ import unittest
 
 from throwaway_repo import SCRIPTS, RepoTest
 
+sys.path.insert(0, str(SCRIPTS))
+import faults  # noqa: E402
+
 CHECK = "test -f built.txt"
 NOTES = {
     "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Who else uses it\nnobody\n## Forecast\nbuilt.txt",
     "unclear": "None: the request has one sentence\n## Second reader\nfound nothing in the one sentence",
     "design": f"## Libraries\nnone, looked for parsing\n## Calls\nx\n## Shape\nx\n## Later changes\nx\n## Slices\nx\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nDoor: two-way, one file",
-    "review": "Commit: HEAD\n## Cleaning\nx\n## Request sentence by sentence\nx\n## Refused input\nx\n## Findings\nx",
+    "review": "Commit: HEAD\n## Cleaning\nx\n## Request sentence by sentence\nx\n## Refused input\nx\n## Tests\nx\n## Findings\nNone: read the diff",
     "pr": "Why",
 }
+
+
+def new_file(name):
+    return f"diff --git a/{name} b/{name}\nnew file mode 100644\n--- /dev/null\n+++ b/{name}\n@@ -0,0 +1 @@\n+x\n"
 
 
 class FlowTest(RepoTest):
@@ -29,6 +36,8 @@ class FlowTest(RepoTest):
             self.note(note)
             self.assertEqual(self.flow(), step)
         self.build()
+        self.assertEqual(self.flow(), "break it on purpose")
+        self.break_it()
         self.assertEqual(self.flow(), "clean and review")
         self.note("review")
         self.assertEqual(self.flow(), "write the text")
@@ -129,6 +138,8 @@ class FlowTest(RepoTest):
         self.note("design", NOTES["design"] + "\nCheck: `true`")
         self.assertEqual(self.flow(), "build and prove")
         self.prove("HEAD", "true")
+        self.assertEqual(self.flow(), "break it on purpose")
+        self.prove("HEAD", f"git apply {self.notes / 'trial.patch'} && ({CHECK} && true)")
         self.assertIn(f"proven with: {CHECK}, true", self.run_flow().stdout)
 
     def test_each_command_of_a_check_line_needs_a_proof(self):
@@ -148,6 +159,7 @@ class FlowTest(RepoTest):
         self.assertNotIn("Tell the user", self.run_flow().stdout)
         self.sh("git commit -qam all")
         self.prove("HEAD", CHECK)
+        self.break_it()
         self.assertRegex(self.run_flow().stdout, "READY[^$]*Tell the user.*app.py")
 
     def test_ready_shows_the_words_of_the_user(self):
@@ -188,26 +200,96 @@ class FlowTest(RepoTest):
         self.note("design", "# The calls, shape, later changes and slices\n" + NOTES["design"].replace("## Shape\nx\n", ""))
         self.assertEqual(self.flow(), "give it a shape")
 
-    def test_a_file_that_grew_large_needs_a_reason(self):
-        self.commit("old.py", "x\n" * 500)
-        self.run_flow("feature")
-        self.commit("old.py", "y\n" * 499)
-        self.commit("lines.json", "1\n" * 900)
-        self.commit("edge.py", "x\n" * 400)
+    def test_each_finding_ends(self):
         self.finish("feature")
-        self.assertEqual(self.flow(), "READY")
-        self.commit("tests.py", "x\n" * 401)
+        ends = {
+            "Finding: two owners": "clean and review",
+            "Finding: two owners\nOpen: minor": "clean and review",
+            "Finding: two owners\nFixed: 1a2b3c": "READY",
+            "Finding: two owners\nFixed: 1a2b3c\nFinding: a long name\nRefused: one caller": "READY",
+        }
+        for findings, step in ends.items():
+            with self.subTest(findings):
+                self.note("review", NOTES["review"].replace("None: read the diff", findings))
+                self.assertEqual(self.flow(), step)
+        self.assertRegex(self.run_flow().stdout, "Tell the user: a finding .*: one caller")
+
+    def test_faults_are_needed_on_the_last_commit_and_as_they_were_tried(self):
         self.finish("feature")
-        self.assertIn("tests.py (401 lines)", self.run_flow().stdout)
-        self.note("review", NOTES["review"] + "\n## Large files\ntests.py: the calls of one parser")
+        fault = self.notes / "faults/2.patch"
+        good = fault.read_text()
+        fault.write_text(good + "\n")
+        self.assertEqual(self.flow(), "break it on purpose")
+        fault.write_text(good)
         self.assertEqual(self.flow(), "READY")
 
-    def test_a_large_file_in_a_repo_without_a_commit_at_the_start(self):
-        self.sh("rm -rf .git .shaztack && git init -q -b main && git config user.name dev && git config user.email d@example.com")
-        self.sh("rm *")
+    def test_more_product_lines_need_more_faults(self):
         self.run_flow("feature")
-        self.commit("app.py", "x\n" * 401)
+        self.commit("tests.py", "x\n" * 900)
+        self.commit("product.py", "x\n" * 399)
+        self.finish("feature", faults_in=["product.py"])
+        self.assertEqual(self.flow(), "READY")
+        self.commit("product.py", "x\n" * 400)
+        self.finish("feature", faults_in=["product.py"])
+        self.assertIn("4 or more faults", self.run_flow().stdout)
+
+    def test_the_faults_spread_over_the_changed_files(self):
+        self.run_flow("feature")
+        self.commit("one.py", "x\n" * 150)
+        self.commit("two.py", "x\n" * 150)
+        self.finish("feature", faults_in=["one.py"])
+        self.assertIn("more of the changed files, such as two.py", self.run_flow().stdout)
+        self.finish("feature", faults_in=["one.py", "two.py"])
+        self.assertEqual(self.flow(), "READY")
+
+    def test_a_new_test_that_never_failed_needs_the_rule_that_it_explains(self):
+        self.run_flow("feature")
+        self.commit("app_test.py", "def test_useful(): pass\ndef test_idle(): pass\n")
+        self.commit("web.test.js", "it('shows the cart', () => {})\n")
         self.finish("feature")
+        (self.notes / "faults/0.log").write_text("FAILED app_test.py::test_useful")
+        printed = self.run_flow().stdout
+        self.assertIn("test_idle, shows the cart", printed)
+        self.assertNotIn("test_useful,", printed)
+        self.note("review", NOTES["review"] + "\n## Tests\ntest_idle: the example of the request\nshows the cart: rule 2")
+        self.assertEqual(self.flow(), "READY")
+
+    def test_no_faults_is_an_answer_only_if_no_test_can_run_the_change(self):
+        self.run_flow("small")
+        self.commit("main.tf", "x")
+        self.finish("small")
+        self.sh("rm -r .shaztack/task/faults")
+        self.assertEqual(self.flow(), "break it on purpose")
+        self.note("faults", "No faults: the plan shows it")
+        self.assertIn("Tell the user: no test was tried with a fault: the plan shows it", self.run_flow().stdout)
+        self.commit("app.py", "without a test")
+        self.assertEqual(self.prove("HEAD", CHECK), (0, "PROVEN"))
+        self.assertEqual(self.flow(), "break it on purpose")
+
+    def test_a_trial_passes_the_check_on_the_last_commit(self):
+        self.finish("feature")
+        self.assertIn("It touched: twin.py", self.run_flow().stdout)
+        (self.notes / "trial.patch").unlink()
+        self.assertEqual(self.flow(), "break it on purpose")
+        (self.notes / "trial.patch").write_text(new_file("notes.md"))
+        self.assertIn("that changes the product", self.run_flow().stdout)
+        self.note("design", NOTES["design"] + "\nNo twin: it is one text")
+        self.assertIn("Tell the user: no later change was tried: it is one text", self.run_flow().stdout)
+
+    def test_a_bug_needs_no_later_change(self):
+        self.finish("bug")
+        (self.notes / "trial.patch").unlink()
+        self.assertEqual(self.flow(), "READY")
+
+    def test_a_new_commit_needs_all_evidence_again_and_the_printed_commands_give_it(self):
+        self.finish("feature")
+        self.commit("late.txt", "late")
+        self.assertEqual(self.flow(), "build and prove")
+        self.prove("HEAD", CHECK)
+        printed = self.run_flow().stdout
+        tests = "'! ls wrong* 2> /dev/null || { echo test_built; false; }'"
+        self.sh(re.search(r"each fault caught by: (python3 .*?) '<test command>'", printed)[1] + f" {tests}")
+        self.sh(re.search(r"the trial on the last commit: (sh .*)", printed)[1])
         self.assertEqual(self.flow(), "clean and review")
 
     def test_a_second_review_counts(self):
@@ -244,13 +326,6 @@ class FlowTest(RepoTest):
         self.note("unclear", "- **Words:** a month\n- **Chosen:** with the year\n- **Other:** without it\n- **Example:** 2025-01\n- **Breaks:** nothing\n## Second reader\nnothing wrong")
         self.assertEqual(self.flow(), "READY")
 
-    def test_a_new_commit_opens_the_proof_and_then_the_review(self):
-        self.finish("feature")
-        self.commit("late.txt", "late")
-        self.assertEqual(self.flow(), "build and prove")
-        self.prove("HEAD", CHECK)
-        self.assertEqual(self.flow(), "clean and review")
-
     def test_only_the_check_of_the_design_on_the_last_commit_is_a_proof(self):
         self.finish("feature")
         self.commit("late.txt", "late")
@@ -286,7 +361,7 @@ class FlowTest(RepoTest):
         self.repo = self.repo.parent / "linked"
         self.assertEqual(self.flow(), "READY")
         self.build()
-        self.assertEqual(self.flow(), "clean and review")
+        self.assertEqual(self.flow(), "break it on purpose")
 
     def test_the_first_call_names_the_kind(self):
         done = self.run_flow()
@@ -322,12 +397,27 @@ class FlowTest(RepoTest):
         command = [sys.executable, SCRIPTS / "flow.py", "task", *kind]
         return subprocess.run(command, cwd=self.repo, env=self.env, capture_output=True, text=True)
 
-    def finish(self, kind, without=()):
+    def finish(self, kind, without=(), faults_in=()):
         self.notes = self.repo / ".shaztack/task"
         self.run_flow(kind)
         self.build()
         for name in NOTES.keys() - set(without):
             self.note(name)
+        self.break_it(faults_in)
+
+    def break_it(self, files=()):
+        """Three faults and a later change, with the records that faults.py and prove.sh leave. The scripts run for real in one test."""
+        self.notes = self.repo / ".shaztack/task"
+        (self.notes / "faults").mkdir(exist_ok=True)
+        for number, name in enumerate([*files, "wrong0.txt", "wrong1.txt", "wrong2.txt"][:3]):
+            patch = f'Rule: "it is built"\nTest: test_built\n{new_file(name)}'
+            (self.notes / f"faults/{number}.patch").write_text(patch)
+        head = self.sh("git rev-parse HEAD").stdout.strip()
+        (self.notes / "faults/caught").write_text(faults.record(self.notes, head))
+        trial = self.notes / "trial.patch"
+        trial.write_text(new_file("twin.py"))
+        with (self.notes.parent / "proof" / head).open("a") as proof:
+            proof.write(f"git apply {trial} && ({CHECK})\n")
 
     def small_change(self):
         """Commits only its own file."""
@@ -336,6 +426,7 @@ class FlowTest(RepoTest):
         self.assertEqual(self.prove("HEAD", CHECK), (0, "PROVEN"))
         for name in ("trace", "unclear", "pr"):
             self.note(name)
+        self.break_it()
 
     def build(self):
         self.commit("built.txt", str(time.time_ns()))

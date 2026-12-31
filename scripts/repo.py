@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -22,19 +23,50 @@ def has_code():
     return any(is_code(name) for name in entries("git", "ls-files", "-z", ":/"))
 
 
-def grown_over(limit, start, commit):
-    """The code files that have more lines than the limit, and more than at the start. With their lines."""
-    base = start or output("git", "hash-object", "-t", "tree", "/dev/null")
-    changed = entries("git", "diff", "--diff-filter=d", "--no-renames", "--name-only", "-z", base, commit)
-    sizes = {name: lines_in(commit, name) for name in changed if is_code(name)}
-    return {name: size for name, size in sizes.items() if size > max(limit, lines_in(start, name))}
+def is_test(name):
+    """By the names that test runners look for."""
+    return is_code(name) and bool(re.search(r"(^|[/_.-])(tf)?(tests?|specs?)([/_.-]|$)|Tests?\.\w+$", name))
 
 
-def lines_in(commit, name):
-    """0 for a file that is not there."""
-    if not commit or not succeeds("git", "cat-file", "-e", f"{commit}:{name}"):
-        return 0
-    return subprocess.run(["git", "show", f"{commit}:{name}"], stdout=subprocess.PIPE, check=True).stdout.count(b"\n")
+def changed(start, commit):
+    """The files that differ and still exist."""
+    return entries("git", "diff", "--diff-filter=d", "--no-renames", "--name-only", "-z", start or empty_tree(), commit)
+
+
+def is_program(name):
+    """Code that a test can run. A plan or a policy checks the rest, such as Terraform and manifests."""
+    data = (".tf", ".tfvars", ".hcl", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".conf", ".html", ".css", ".xml")
+    return is_code(name) and not is_test(name) and Path(name).suffix not in data
+
+
+def new_tests(start, commit):
+    """The names of the test functions that the task added, for Python, Go, JavaScript and Rust."""
+    files = [name for name in changed(start, commit) if is_test(name)]
+    if not files:
+        return []
+    diff = output(
+        "git", "diff", "--no-renames", "-U0", start or empty_tree(), commit, "--", *(f":/{name}" for name in files)
+    )
+    added = "\n".join(line[1:] for line in diff.splitlines() if line.startswith("+"))
+    named = re.findall(r"\bdef (test\w+)|\bfunc (Test\w+)|\bfn (\w*test\w*)|\b(?:it|test)\(\s*['\"`](.+?)['\"`]", added)
+    return list(dict.fromkeys(next(filter(None, names)) for names in named))
+
+
+def new_product_lines(start, commit):
+    """Without tests. A binary file has no lines."""
+    counts = entries("git", "diff", "--no-renames", "--numstat", "-z", start or empty_tree(), commit)
+    added = [entry.split("\t", 2) for entry in counts]
+    return sum(int(lines) for lines, _, name in added if lines != "-" and is_code(name) and not is_test(name))
+
+
+def empty_tree():
+    return output("git", "hash-object", "-t", "tree", "/dev/null")
+
+
+def names_in(patch, top):
+    """The files that a patch changes, from the top folder of a checkout."""
+    names = [line.split("\t")[-1] for line in entries("git", "-C", top, "apply", "--numstat", "-z", patch)]
+    return [name for name in names if name]
 
 
 def uncommitted():
