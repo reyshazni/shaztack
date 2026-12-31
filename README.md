@@ -1,48 +1,66 @@
-# shaztack
+<h1 align="center">shaztack</h1>
 
-Skills for Claude Code that take an idea, a ticket or an alert to a checked result, and keep the code easy to change. You talk with one agent. It gives the work to others and shows you the progress.
+<p align="center">
+  A software factory for Claude Code.<br>
+  You bring a ticket and make the decisions. It brings a reviewed branch, with proof for every step.
+</p>
 
-It joins the best of [pstack](https://github.com/cursor/plugins/tree/main/pstack) and [HumanLayer](https://github.com/humanlayer/skills), and connects to [keel-kb](https://github.com/reyshazni/keel-kb) for what your team knows. [Where each part comes from](SOURCES.md).
+<p align="center">
+  <a href="#try-it">Install</a> ·
+  <a href="skills/go/SKILL.md">How it decides</a> ·
+  <a href="benchmark/README.md">Benchmark</a> ·
+  <a href="SOURCES.md">Sources</a>
+</p>
 
-Status: in work, not ready for others.
+---
 
-## Use it
+Agents skip steps, read half of the ticket, and say "done" too early. In shaztack you talk with one agent, and it gives the work to others. A plain script checks after each step if the evidence is there, and nothing is ready before that.
 
-It needs Claude Code, `git` and `python3` 3.9 or newer.
+## How it works
 
-```sh
-git clone https://github.com/reyshazni/shaztack
-claude --plugin-dir ./shaztack
+```mermaid
+flowchart LR
+  you(["You: a ticket"]) --> know["Know<br/>how it works today"]
+  know --> clear["Clear<br/>what has two meanings,<br/>checked by a second reader"]
+  clear --> shape["Shape<br/>you approve the design"]
+  shape --> build["Build<br/>workers, each commit<br/>proven in a clean copy"]
+  build --> review["Review<br/>sentence by sentence,<br/>by a new agent"]
+  review --> text["Text<br/>for the pull request"]
+  text --> ready(["READY"])
+  shape -. "hard to undo" .-> rfc["RFC<br/>engineers defend and attack<br/>the options, you decide"]
+  rfc -.-> shape
+  review -. "a repair is a new commit" .-> build
 ```
 
-```text
-/shaztack:go <an idea, ticket, PRD, bug, alert or question>
-```
+[`flow.py`](scripts/flow.py) holds these steps. The evidence stays in `.shaztack/` in your repo, which git ignores, so the work goes on after a crash.
 
 | You give | You get |
 |---|---|
-| One sentence or a PRD | Research, a PRD, a technical design, and then the build |
-| A ticket | The shape to approve, then a reviewed branch and the text of the pull request |
+| A ticket | A design to approve, then a reviewed branch and the text of the pull request |
 | A bug | A proven cause, and a repair |
-| A big technical decision, with `/shaztack:rfc` | One page with the options, their price and what engineers still dispute. You decide |
+| An idea or a PRD | Research and a technical design, then the build |
+| A big decision, with `/shaztack:rfc` | One page with the options, their price and what is still disputed |
 | An alert or a support ticket | A report with the cause and its evidence |
 
-It stops for you at decisions that are hard to undo, and before it builds a new shape. It does not push, open a pull request or change infrastructure on its own.
+## Try it
 
-## Connect a knowledge base
+You need Claude Code, `git` and `python3` 3.9 or newer. In Claude Code:
 
-Optional. If your repo is in a folder that `keel workspace` set up, shaztack finds the knowledge base by itself. Without one, it works the same.
-
-To choose another one, or to turn it off for a repo:
-
-```sh
-git config shaztack.kb ~/path/to/my-kb
-git config shaztack.kb none
+```text
+/plugin marketplace add reyshazni/shaztack
+/plugin install shaztack@shaztack
+/shaztack:go <your ticket>
 ```
 
-## Work on it
+## Good to know
 
-```sh
-python3 -m unittest discover tests -p '*_test.py'
-python3 -m unittest discover benchmark
-```
+- **You decide.** It stops before a new design and before anything that is hard to undo. It does not push, open a pull request or change infrastructure on its own.
+- **It is slow on purpose.** In our first benchmark it took about four times as long as plain Claude Code and cost over three times as much. The code was much less complex, and it passed about as many hidden tests. That was one problem, and we also tuned on it, so it is no proof yet.
+- **It uses your knowledge base.** If your repo is in a folder that [keel-kb](https://github.com/reyshazni/keel-kb) set up, it finds the notes by itself. Without one, it works the same.
+- **It reads like it runs.** Every rule is a short markdown file in [`skills/`](skills). There are no other docs.
+
+## Status
+
+In work. Rules and names can change on any day.
+
+It stands on [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Lauren Tan and the [skills of HumanLayer](https://github.com/humanlayer/skills). [SOURCES.md](SOURCES.md) says what comes from where, and what we changed. To work on it, run `python3 -m unittest discover tests -p '*_test.py'`.
