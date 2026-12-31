@@ -17,4 +17,4 @@ Spawn one `Agent` subagent with `subagent_type: "general-purpose"` and `readonly
 
 ## 2. Present
 
-Present the subagent's output. Light edits for clarity or context from the conversation are fine. Do not substantially rewrite it.
+Present the subagent's output. Light edits for clarity or context from the conversation are fine. Do not substantially rewrite it. If the answer is a path through several parts, start with one `diagram`.

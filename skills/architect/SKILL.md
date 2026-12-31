@@ -13,4 +13,4 @@ Before closing each implementation unit or handing its contract to the next work
 
 Before you choose, settle what is unclear with `clarify`. The design lists each requirement with two meanings.
 
-Show the chosen shape to the user, with the other one and the reason, and wait for a clear yes before any code. Then write their words in the design, in quotes: `Approved: "<words of the user>"`. If nobody can answer, quote the words that say so. If the same kind of difference from the shape comes back during the build, the shape is wrong. Stop and sketch again with what was learned.
+Show the chosen shape to the user, with the other one and the reason. If a part or a call between parts changes, draw both with `diagram`. Then wait for a clear yes before any code. Then write their words in the design, in quotes: `Approved: "<words of the user>"`. If nobody can answer, quote the words that say so. If the same kind of difference from the shape comes back during the build, the shape is wrong. Stop and sketch again with what was learned.

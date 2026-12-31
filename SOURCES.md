@@ -33,6 +33,7 @@ shaztack starts from the work of others and changes it. This page says where eac
 | `agents/comment-sicko.md` | pstack | No |
 | `agents/thermo-nuclear-code-quality-review-subagent.md` | thermos | Names only |
 | `agents/codebase-*.md`, `outline-implementer-agent.md`, `web-search-researcher.md` | HumanLayer skills | No |
+| `skills/diagram` | Ours, from the earlier skill `ascii-explainer` of the author | Shorter, same detail for each option, no fixed answer format |
 | `skills/kb`, `skills/troubleshoot`, `scripts/` | Ours. The method of `troubleshoot` is from the earlier skills of the author | New |
 | `benchmark/` | kuli-code, by the author of shaztack | Sides for `rpi` and shaztack in place of kuli-code, medium effort, strict steps, removes containers of a dead run |
 

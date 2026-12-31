@@ -78,7 +78,7 @@ A fix that the choice depends on goes to the checker once. Then the round ends, 
 
 **10. Recommend.** Continue the checker. It drops each option that fails a must-have, then goes down the criteria until there is a real difference. The number of engineers behind an option is not a reason. Only arguments from the round count.
 
-**11. Page.** Write `brief.md`, 700 words at most. Each engineer corrects the text about their option. Then show the full page in the chat:
+**11. Page.** Write `brief.md`, 700 words at most. Each engineer corrects the text about their option. Draw the options with `diagram`, all with the same detail. The words in a diagram do not count for the limit. Then show the full page in the chat:
 
 ```markdown
 # Decide: <question>
