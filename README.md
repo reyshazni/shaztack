@@ -39,6 +39,7 @@ flowchart LR
 |---|---|
 | A ticket | A design to approve, then a reviewed branch and the text of the pull request |
 | A bug | A proven cause, and a repair |
+| A screen to build or fix, with `/shaztack:frontend` | The change, looked at in a real browser on several screen sizes |
 | An idea or a PRD | Research and a technical design, then the build |
 | A big decision, with `/shaztack:rfc` | One page with the options, their price and what is still disputed |
 | An alert or a support ticket | A report with the cause and its evidence |

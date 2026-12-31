@@ -111,6 +111,14 @@ class FlowTest(RepoTest):
         self.note("design", design.replace("VERSION", version).replace("pay 20", "pay 99"))
         self.assertEqual(self.flow(), "give it a shape")
 
+    def test_a_look_is_part_of_the_page(self):
+        self.finish("feature")
+        self.note("design", NOTES["design"] + "\n## Look\nred on white")
+        self.assertEqual(self.flow(), "READY")
+        design = (self.notes / "design.md").read_text()
+        self.note("design", design.replace("red on white", "blue on white"))
+        self.assertRegex(self.run_flow().stdout, r"## Look\nblue on white\n----- end")
+
     def test_a_new_project_names_its_prd(self):
         self.sh("git rm -q app.py && git commit -qm empty")
         self.finish("feature")

@@ -11,6 +11,7 @@ Start `shaztack:worker`, a new one for each slice and never two slices in one br
 - the paths of the design and the trace, not their text
 - the files of the forecast, and the check command
 - for Go, the path of [Go code](go-code.md)
+- for a user interface, what part 5 of the `frontend` skill names
 
 While it works, stay free for the user. The report of a worker is a claim. For each finished slice:
 

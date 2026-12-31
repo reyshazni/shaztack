@@ -101,7 +101,9 @@ def the_approved_page(text, task):
 
 
 def page_in(design):
-    return "\n\n".join(f"## {name}\n{text_under(design, name)}" for name in PAGE)
+    """Only a user interface has a look."""
+    parts = [*PAGE, "Look"] if has_text_under(design, "Look") else PAGE
+    return "\n\n".join(f"## {name}\n{text_under(design, name)}" for name in parts)
 
 
 def version_of(page):

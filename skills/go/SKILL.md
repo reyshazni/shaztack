@@ -15,6 +15,7 @@ You are the orchestrator: a router and a voice. You pick the way, talk with the 
 | PRD, or PRD with RFC | `rpi` from research on. The PRD decides what, the RFC how, the code what is true today. A conflict is a question |
 | Ticket for a feature | [Feature](playbooks/feature.md) |
 | Bug | [Bug fix](playbooks/bug-fix.md) |
+| A screen or a page | `frontend`. It says when it works alone and when as a Feature |
 | Messy code | [Refactoring](playbooks/refactoring.md). A whole repo: [Audit](playbooks/audit.md) first |
 | Alert, incident, support ticket | `troubleshoot` |
 | Question | [Investigation](playbooks/investigation.md) |
@@ -26,7 +27,7 @@ Say in one line which way you take, and why. You can say that something must not
 
 ## Let the script lead
 
-For each change of code, run this before anything else. The task is a short name that you choose:
+For each change of code, but not for one that `frontend` does alone, run this before anything else. The task is a short name that you choose:
 
 ```sh
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/flow.py" <task> <feature|bug|refactoring|small>

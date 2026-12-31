@@ -26,6 +26,7 @@ Write it in `.shaztack/<task>/design.md`:
 ```
 
 - Write each part for a person who decides in two minutes: real names, short, no reasons that repeat.
+- For a user interface, add `## Look` as the `frontend` skill says. It becomes the last part of the page.
 - If a part makes no sense for this work, write `Not needed: <why>` under its heading. Never invent something to fill it.
 - Below it, for you and the script: `## Later changes`, and the lines `Check:`, `Lint:`, `Door:`, and in a new project `PRD:`.
 
