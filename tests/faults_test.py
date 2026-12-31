@@ -6,6 +6,9 @@ import unittest
 
 from throwaway_repo import SCRIPTS, RepoTest
 
+sys.path.insert(0, str(SCRIPTS))
+import faults
+
 TESTS = "sh tests/rate.sh"
 HEAD = 'Rule: "the rate is 2"\nTest: test_rate\n'
 
@@ -54,6 +57,13 @@ class FaultsTest(RepoTest):
         self.fault("one", "s/2/3/ rate.sh")
         code, printed = self.try_faults(f"echo running test_rate; {TESTS}")
         self.assertEqual((code, "also when it passes" in printed), (1, True))
+
+    def test_a_plan_that_takes_too_long_is_refused(self):
+        self.fault("one", "s/2/3/ rate.sh")
+        one = [self.faults / "one.patch"]
+        faults.refuse_a_slow_plan(one * 10, 60)
+        with self.assertRaisesRegex(ValueError, "11 minutes.*test_rate"):
+            faults.refuse_a_slow_plan(one * 11, 60)
 
     def fault(self, name, edit, head=HEAD):
         self.sh(f"sed -i.bak {edit} && git diff > .git/fault && git checkout -q . && rm -f *.bak tests/*.bak")
