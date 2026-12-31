@@ -17,7 +17,7 @@ While it works, stay free for the user. The report of a worker is a claim. For e
 2. Run `sh "<scripts>/prove.sh" <commit> '<check command>'` with the check command of the design, letter for letter. It checks the commit in a clean copy and keeps the proof.
 3. Make sure that the main folder did not change: `git status --porcelain`. A change of the user is not yours to commit or to remove. Add the line that `flow.py` prints for it to `not-ours` in the folder of the task.
 4. Move the feature branch with `git merge --ff-only <commit>`. If git stops because the user changed the same file, ask the user. Never stash, reset or commit their change yourself.
-5. Tell the user what works now, what to look at, the proof, and what comes next.
+5. Tell the user with the [status form](messages.md). Write each problem outside the slice to `.shaztack/found.md`, as that file says.
 
 A worker that asks something gets its answer with `SendMessage`. After two failed workers on one slice, stop and show what is known. If two repairs with one idea fail, [test the idea](../principles/attack-the-premise.md) before the third.
 

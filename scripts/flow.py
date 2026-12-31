@@ -380,16 +380,20 @@ def print_next_step(task):
     return 0
 
 
+FOR_THE_USER = (
+    ("design.md", "Approved", "Approved by the user"),
+    ("faults.md", "No faults", "Tell the user: no test was tried with a fault"),
+    ("review.md", "Refused", "Tell the user: a finding of the review stays"),
+    ("design.md", "No twin", "Tell the user: no later change was tried"),
+    ("../found.md", "Found", "Tell the user: a problem outside this task is open in found.md"),
+)
+
+
 def print_ready(task):
     print(f"READY {task.folder.name}: commit {task.commit}, proven with: {', '.join(needed_checks(task)) or 'nothing'}")
-    for words in values(read(task.folder / "design.md"), "Approved"):
-        print(f"Approved by the user: {words}")
-    for why in values(read(task.folder / "faults.md"), "No faults"):
-        print(f"Tell the user: no test was tried with a fault: {why}")
-    for why in values(read(task.folder / "review.md"), "Refused"):
-        print(f"Tell the user: a finding of the review stays: {why}")
-    for why in values(read(task.folder / "design.md"), "No twin"):
-        print(f"Tell the user: no later change was tried: {why}")
+    for file, name, meaning in FOR_THE_USER:
+        for value in values(read(task.folder / file), name):
+            print(f"{meaning}: {value}")
     trial = task.folder / "trial.patch"
     if trial.exists():
         print(f"A later change was tried. It touched: {', '.join(trial_files(task))}")
@@ -405,6 +409,8 @@ def print_ready(task):
     gone = [file for file in not_ours(task) if file not in left]
     if gone:
         print(f"Tell the user: these changes of theirs are committed or changed now: {short(gone)}")
+    messages = read(SKILLS / "go/playbooks/messages.md")
+    print(f"\nEnd with this report to the user:\n{text_under(messages, 'End report')}")
 
 
 # The state of a task.

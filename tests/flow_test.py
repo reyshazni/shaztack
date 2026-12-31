@@ -182,7 +182,7 @@ class FlowTest(RepoTest):
         (self.repo / "app.py").write_text("work of the user")
         self.run_flow("small")
         self.small_change()
-        self.assertNotIn("Tell the user", self.run_flow().stdout)
+        self.assertNotIn("changes of theirs", self.run_flow().stdout)
         self.sh("git commit -qam all")
         self.prove("HEAD", CHECK)
         self.break_it(["app.py"])
@@ -191,6 +191,14 @@ class FlowTest(RepoTest):
     def test_ready_shows_the_words_of_the_user(self):
         self.finish("feature")
         self.assertIn('Approved by the user: "yes, build it"', self.run_flow().stdout)
+
+    def test_ready_shows_open_problems_and_the_end_report(self):
+        self.finish("small")
+        (self.notes.parent / "found.md").write_text("Found: the log has no cause\nWhere: a.go:1\nEnded: a wrong list: issue 3")
+        printed = self.run_flow().stdout
+        self.assertIn("open in found.md: the log has no cause", printed)
+        self.assertNotIn("a wrong list", printed)
+        self.assertRegex(printed, r"Result: [^$]*Weak: [^$]*You: ")
 
     def test_what_was_uncommitted_before_the_task_does_not_count(self):
         (self.repo / "app.py").write_text("work of the user")

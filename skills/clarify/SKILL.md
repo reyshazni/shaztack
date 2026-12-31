@@ -22,7 +22,7 @@ Sort what is open by the harm of a wrong answer:
 | P2 | What the user or a caller sees | Ask if there is room |
 | P3 | A detail that is easy to change | Decide, and write it down |
 
-Ask in one message, P1 first, 10 at most, with a recommendation for each. The user can answer "ok" to all. Do not ask what the code, the knowledge base or a small run can answer. More than 10 P1 questions mean that the task is too large, so split it.
+Ask in one message, P1 first, 10 at most, each one in the [question form](../go/playbooks/messages.md). The user can answer "ok" to all. Do not ask what the code, the knowledge base or a small run can answer. More than 10 P1 questions mean that the task is too large, so split it.
 
 ## Requirements with two meanings
 

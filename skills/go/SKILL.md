@@ -46,6 +46,8 @@ In a playbook, `<scripts>` is `${CLAUDE_PLUGIN_ROOT}/scripts`.
 
 Make the task list first. One item for each result that the user knows, with the current step in its title: "Customers can cancel an order → tests run". Change the title in the same step in which the work changes.
 
+Status, question, end report and a problem outside the task each have a fixed form in [messages](playbooks/messages.md). Use it each time.
+
 Never estimate in days. Use slices with their doors, open decisions of the user, and proven checks, such as 7 of 12.
 
 ## Keep notes

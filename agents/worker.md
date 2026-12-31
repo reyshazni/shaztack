@@ -24,4 +24,4 @@ Rules:
 - Never weaken a test, a check or a lint rule to make it pass.
 - After two failed repairs with one idea, stop and report what you learned.
 
-Report: the commit hash, the changed files, the check command with its result, each difference from the shape, and what you did not prove.
+Report: the commit hash, the changed files, the check command with its result, each difference from the shape, what you did not prove, and each problem that you saw outside the slice, with its place. Do not repair those.
