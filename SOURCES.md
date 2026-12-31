@@ -28,7 +28,7 @@ shaztack starts from the work of others and changes it. This page says where eac
 | `skills/arena`, `interrogate` | pstack | Two models, no settings sheet |
 | `skills/arena/engineers/` | Ours. Each profile names its sources | New |
 | `skills/rfc` | Ours, with rules from published practice: [Squarespace](https://engineering.squarespace.com/blog/2019/the-power-of-yes-if) for "yes, if", [RFC 7282](https://www.rfc-editor.org/rfc/rfc7282.html) for objections that count more than votes, [Amazon](https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm) for one-way doors, [Google](https://www.industrialempathy.com/posts/design-docs-at-google/) for options with their price | New. The ready check has no source |
-| `skills/how`, `why`, `blast-radius`, `correct`, `unslop`, `technical-writing`, `show-me-your-work`, `create-verification-skill`, `maintain-verification-skill` | pstack | Text for other agents removed |
+| `skills/how`, `why`, `blast-radius`, `correct`, `unslop`, `technical-writing`, `create-verification-skill`, `maintain-verification-skill` | pstack | Text for other agents removed |
 | `skills/deslop` | cursor-team-kit | No |
 | `skills/thermo-nuclear-code-quality-review` | thermos | Names only |
 | `skills/rpi` | HumanLayer skills | Notes in `.shaztack/`, our agent names, no offer to open an editor |
