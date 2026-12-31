@@ -37,6 +37,15 @@ class SessionTest(unittest.TestCase):
         for prompt in step.prompts:
             self.assertRegex(prompt, r"(?s)\A/rpi:rpi .+ \.agents/artifacts/step-1\n.+TASK\Z")
 
+    def test_shaztack_is_one_ticket_that_the_user_merges(self):
+        """Background agents give one session several results, and each one has the whole cost."""
+        step = run_step("shaztack", [{"cost": 1.5, "results": 3, "branch": "feat/work"}])
+        self.assertEqual((step.cost, step.reported, step.outcome), (1.5, 1.5, "success"))
+        self.assertRegex(step.prompts[0], r"(?s)\A/shaztack:go .+TASK\Z")
+        self.assertEqual(step.git("branch", "--show-current"), "main")
+        self.assertEqual(step.git("log", "--format=%s", "main"), "work\nchore: add given files\nchore: start")
+        self.assertEqual(step.git("worktree", "list").count("\n"), 0)
+
     def test_a_failed_session_fails_the_step(self):
         cases = [
             ("an error", "plain", [{"cost": 0.5, "subtype": "error_during_execution"}], 0.5,
@@ -95,7 +104,7 @@ class RunTest(unittest.TestCase):
             signal.raise_signal(signal.SIGTERM)
             stop(jobs)
 
-        both_started = 'until [ "$(wc -l < "$pids")" -ge 2 ]; do sleep 0.05; done'
+        both_started = 'until [ "$(wc -l < "$pids")" -ge 3 ]; do sleep 0.05; done'
         with (
             program(self) as root,
             mock.patch.object(run, "stop", signal_then_stop),
@@ -106,7 +115,7 @@ class RunTest(unittest.TestCase):
         ):
             outcome(run.main)
         pids = (root / "pids").read_text().split()
-        self.assertEqual(len(pids), 2)
+        self.assertEqual(len(pids), 3)
         for pid in pids:
             with self.subTest(pid), self.assertRaises(ProcessLookupError):
                 os.kill(int(pid), 0)
@@ -130,9 +139,10 @@ class RunTest(unittest.TestCase):
 
     def test_build_removes_only_its_own_old_images(self):
         folder = Path(temp_dir(self))
+        (folder / "skills/plugins/rpi").mkdir(parents=True)
         with (
-            mock.patch.multiple(run, WORK=folder, RUNNER=folder),
-            tools(docker=f'echo "$@" >> {folder}/calls', uv="exit 0", git="tar -cf - -T /dev/null"),
+            mock.patch.multiple(run, WORK=folder, RUNNER=folder, SKILLS=folder / "skills"),
+            tools(docker=f'echo "$@" >> {folder}/calls', uv="exit 0", git="exit 0"),
             contextlib.redirect_stdout(io.StringIO()),
         ):
             run.build_image(folder / "plain.yaml")
@@ -176,8 +186,8 @@ class RunTest(unittest.TestCase):
         self.assertEqual(plain, rpi)
 
     def test_a_pair_above_the_cap_does_not_start(self):
-        """The one step of `shop` can cost $4 on each side."""
-        cases = [("7.99", "One pair of shop can cost $8.00, more than the $7.99 cap."), ("8", "incomplete")]
+        """The one step of `shop` can cost $4 on each of the 3 sides."""
+        cases = [("11.99", "One pair of shop can cost $12.00, more than the $11.99 cap."), ("12", "incomplete")]
         for cap, expected in cases:
             with self.subTest(cap), program(self, "--cap", cap), tools(uv="exit 1"):
                 self.assertIn(expected, outcome(run.main))
@@ -195,28 +205,28 @@ class RunTest(unittest.TestCase):
                 report = run_benchmark(self, cost=3.0, rpi_2=damage)
                 self.assertEqual(report.status, "incomplete: 2 of 3 pairs")
                 self.assertEqual(
-                    list(report.rows), ["plain, mean", "rpi, mean", "plain 1", "rpi 1", "plain 3", "rpi 3"]
+                    list(report.rows), [*(f"{side}, mean" for side in run.SIDES), *(f"{side} {n}" for n in (1, 3) for side in run.SIDES)]
                 )
                 self.assertIn("- Pair 2: rpi 2 failed", report.text)
 
         report = run_benchmark(self, cost=3.0, rpi_3={"passed": 5})
-        self.assertEqual(report.rows["plain 1"], "30 of 30 | 12 of 12 | 9 of 9 | 0.250 | $3.00 | 6.0 min | 3")
-        self.assertEqual(report.rows["rpi, mean"], "28.3 of 30 | 12 of 12 | 9 of 9 | 0.250 | $3.00 | 6.0 min | 9")
+        self.assertEqual(report.rows["plain 1"], "3 | 30 of 30 | 12 of 12 | 9 of 9 | 0.250 | $3.00 | 6.0 min | 3")
+        self.assertEqual(report.rows["rpi, mean"], "2.7 | 28.3 of 30 | 12 of 12 | 9 of 9 | 0.250 | $3.00 | 6.0 min | 9")
         self.assertNotIn("test_secret", report.text)
 
     def test_ctrl_c_saves_the_spend(self):
         report = run_benchmark(self, cost=3.0, rpi_1={"interrupt": True})
         self.assertEqual(report.status, "incomplete: 0 of 3 pairs")
-        self.assertIn("Counted $6.00", report.text)
+        self.assertIn("Counted $9.00", report.text)
         self.assertIn("- Pair 1: stopped before both sides finished\n- Pair 2: not started, the benchmark", report.text)
 
     def test_problems_run_at_the_same_time(self):
         benchmark = Benchmark(self, cost=1.0)
         reports = benchmark.run(problems=("cart", "mail", "shop"), parallel=3)
         self.assertEqual([report.status for report in reports], ["complete: 3 of 3 pairs"] * 3)
-        self.assertEqual(benchmark.most_active, 6)
-        first = ["cart plain-1", "cart rpi-1", "mail plain-1", "mail rpi-1", "shop plain-1", "shop rpi-1"]
-        self.assertEqual(benchmark.starts[:6], first)
+        self.assertEqual(benchmark.most_active, 9)
+        first = [f"{problem} {side}-1" for problem in ("cart", "mail", "shop") for side in run.SIDES]
+        self.assertEqual(benchmark.starts[:9], first)
 
     def test_a_full_disk_lets_the_active_runs_finish(self):
         preflight = mock.Mock(side_effect=[None, SystemExit("Only 1.0 GB of disk is free.")])
@@ -255,8 +265,10 @@ shop, started 1
   rpi 1: running, step 1 of 1
     step 1: session 2, build, 6.5 min, about $0.75, last activity 30 s ago
             "Tests pass"
+  shaztack 1: waiting
   plain 2: waiting
-  rpi 2: waiting""",
+  rpi 2: waiting
+  shaztack 2: waiting""",
         )
         self.assertIn("rpi 1: stopped", stopped)
         self.assertIn("plain 2: not started", stopped)
@@ -280,17 +292,20 @@ shop, started 1
 # Helpers
 
 FAKE_CLAUDE = """#!{python}
-import json, sys
+import json, subprocess, sys
 from pathlib import Path
 home = Path({home!r})
 number = len(list(home.glob("call-*")))
 (home / f"call-{{number}}").write_text(json.dumps(sys.argv[1:]))
 plan = json.loads((home / "plan.json").read_text())[number]
+if "branch" in plan:
+    for command in (["switch", "-qc", plan["branch"]], ["commit", "-q", "--allow-empty", "-m", "work"], ["worktree", "add", "-q", "-b", "worker", ".claude/worktrees/w1"]):
+        subprocess.run(["git", *command], check=True)
 if "crash" in plan:
     sys.exit(3)
 subtype = plan.get("subtype", "success")
 print("not json")
-print(json.dumps({{
+for _ in range(plan.get("results", 1)): print(json.dumps({{
     "type": "result", "subtype": subtype, "is_error": subtype != "success", "session_id": f"id-{{number}}",
     "total_cost_usd": plan.get("cost", 0), "result": "",
     "usage": {{"input_tokens": 10, "output_tokens": None}},
@@ -308,8 +323,12 @@ class StepRun:
         lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
         [self.result] = [line for line in lines if line["type"] == "result"]
         self.cost = self.result["total_cost_usd"]
+        self.reported = sum(line["total_cost_usd"] or 0 for line in lines if line["type"] == "session_result")
         self.tokens = self.result["usage"]["input_tokens"]
         self.outcome = self.result["result"] if self.result["is_error"] else self.result["subtype"]
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(["git", *args], cwd=self.workspace, capture_output=True, text=True).stdout.strip()
 
 
 def run_step(side: str, sessions: list[dict]) -> StepRun:
@@ -323,7 +342,8 @@ def run_step(side: str, sessions: list[dict]) -> StepRun:
     (root / "claude").write_text(FAKE_CLAUDE.format(python=sys.executable, home=str(root)))
     (root / "claude").chmod(0o755)
     env = os.environ | {"PATH": f"{root}:{os.environ['PATH']}", "BENCH_SIDE": side, "BENCH_STEP_CAP": "4"}
-    env |= {"BENCH_PLUGIN": "/opt/rpi"}
+    env |= {"BENCH_PLUGINS": "/opt/plugins", "GIT_CONFIG_GLOBAL": "/dev/null"}
+    env |= {f"GIT_{who}_{what}": "bench" for who in ("AUTHOR", "COMMITTER") for what in ("NAME", "EMAIL")}
     command = [sys.executable, HERE / "session.py", "--model", "sonnet", "--print", "--", "TASK"]
     output = subprocess.run(command, cwd=workspace, env=env, capture_output=True, text=True, check=True).stdout
     calls = [json.loads(path.read_text()) for path in sorted(root.glob("call-*"))]
@@ -339,7 +359,7 @@ class Report:
 
 
 class Benchmark:
-    """Pairs of 3 steps with a $4 step cap, so one pair can cost $24. The runs are fake and end after one look."""
+    """Pairs of 3 steps with a $4 step cap, so one pair can cost $36. The runs are fake and end after one look."""
 
     def __init__(self, test: unittest.TestCase, cost: float, **damage: dict):
         """`rpi_2` changes the last step of the second rpi run."""
@@ -364,7 +384,7 @@ class Benchmark:
             contextlib.redirect_stderr(io.StringIO()),
             contextlib.suppress(SystemExit),
         ):  # fmt: skip
-            run.run_pairs(pairs, {"plain": self.root, "rpi": self.root}, "token", parallel)
+            run.run_pairs(pairs, dict.fromkeys(run.SIDES, self.root), "token", parallel)
         return [Report((self.root / problem / "report.md").read_text()) for problem in problems]
 
     def start_side(self, agent: Path, problem: str, run_dir: Path, token: str) -> run.Job:
@@ -408,7 +428,7 @@ def program(test: unittest.TestCase, *flags: str):
         mock.patch.multiple(
             run, HERE=root, WORK=root, RUNNER=root / "runner", PROBLEMS=root / "problems",
             read_token=lambda: "dummy-secret", preflight=lambda: None, checkout=lambda folder: None,
-            build_image=lambda agent: None, commits=dict,
+            build_image=lambda agent: None, remove_orphans=lambda: None, commits=dict,
         ),
         mock.patch.object(sys, "argv", ["run.py", "--problem", "shop", *flags]),
     ):  # fmt: skip

@@ -49,7 +49,7 @@ def show(results: Path, running: bool, now: datetime) -> str:
         plan = json.loads(path.read_text())
         lines.append(f"{plan['problem']}, started {path.parent.name}")
         for number in range(1, plan["runs"] + 1):
-            for side in run.SIDES:
+            for side in plan.get("sides", run.SIDES):
                 lines += show_run(path.parent / f"{side}-{number}", plan["problem"], running, now)
         lines.append("")
     return "\n".join(lines).rstrip()

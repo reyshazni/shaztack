@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs one SlopCodeBench problem with and without HumanLayer rpi. README.md explains it."""
+"""Runs SlopCodeBench problems with plain Claude Code, HumanLayer rpi and shaztack."""
 
 import argparse
 import contextlib
@@ -39,7 +39,7 @@ POLL_SECONDS = 1.0
 STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 TOKEN_NAME = "CLAUDE_CODE_OAUTH_TOKEN"
 KEYCHAIN_ITEM = "scbench-oauth"
-SIDES = ("plain", "rpi")
+SIDES = ("plain", "rpi", "shaztack")
 # Passed and total, as the runner names them.
 TESTS = (("passed_tests", "total_tests"), ("core_passed", "core_total"), ("regression_passed", "regression_total"))
 
@@ -52,6 +52,7 @@ class Plan:
     runs: int
     pair_cap: float
     step_cap: float
+    sides: tuple[str, ...] = SIDES
 
     @property
     def steps(self) -> list[str]:
@@ -60,7 +61,7 @@ class Plan:
     @property
     def worst_case(self) -> float:
         """What one pair costs if every step uses its whole cap."""
-        return round(len(SIDES) * len(self.steps) * self.step_cap, 2)
+        return round(len(self.sides) * len(self.steps) * self.step_cap, 2)
 
 
 @dataclass(frozen=True)
@@ -139,9 +140,10 @@ def only_one() -> Iterator[None]:
 def benchmark(args: argparse.Namespace) -> None:
     token = read_token()
     preflight()
+    remove_orphans()
     for folder in SOURCES:
         checkout(folder)
-    plans = [Plan(problem, args.runs, args.cap, args.step_cap) for problem in dict.fromkeys(args.problem)]
+    plans = [Plan(problem, args.runs, args.cap, args.step_cap, tuple(args.side)) for problem in dict.fromkeys(args.problem)]
     for plan in plans:
         if not plan.steps:
             sys.exit(f"No problem named {plan.problem!r}. The names are the folders in {PROBLEMS}.")
@@ -151,8 +153,8 @@ def benchmark(args: argparse.Namespace) -> None:
                 "Raise --cap or lower --step-cap."
             )
     shutil.copy(HERE / "sonnet-5.6.yaml", RUNNER / "configs/models")
-    agents = {side: write_agent(side, args.step_cap) for side in SIDES}
-    build_image(agents["plain"])
+    agents = {side: write_agent(side, args.step_cap) for side in dict.fromkeys(args.side)}
+    build_image(next(iter(agents.values())))
 
     started = f"{datetime.now().astimezone():%Y%m%dT%H%M%S}"
     outs = {plan: HERE / "results" / plan.problem / started for plan in plans}
@@ -210,6 +212,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--problem", nargs="+", default=["dag_execution"], help="folder names in scb-problems (default: dag_execution)"
     )
+    parser.add_argument("--side", nargs="+", choices=SIDES, default=SIDES, help="which sides run (default: all)")
     parser.add_argument("--runs", **count, default=3, help="runs per side and problem (default: %(default)s)")
     parser.add_argument("--parallel", **count, default=1, help="pairs at the same time (default: %(default)s)")
     parser.add_argument("--cap", type=dollars, default=45.0, help="USD for one pair of runs (default: %(default)s)")
@@ -246,6 +249,13 @@ def preflight() -> None:
         sys.exit(f"Only {free / 10**9:.1f} GB of disk is free. A run needs {MIN_FREE_BYTES / 10**9:.0f} GB.")
 
 
+def remove_orphans() -> None:
+    """A runner that was killed leaves containers, and they go on to spend money. The lock says that no other run is alive."""
+    listed = ["docker", "ps", "-aq", "--filter", f"label={IMAGE_LABEL}"]
+    if ours := subprocess.run(listed, capture_output=True, text=True).stdout.split():
+        subprocess.run(["docker", "rm", "-f", *ours], capture_output=True)
+
+
 def checkout(folder: Path) -> None:
     url, commit = SOURCES[folder]
     subprocess.run(["git", "init", "-q", folder], check=True)
@@ -266,12 +276,14 @@ def write_agent(side: str, step_cap: float) -> Path:
         "version": CLAUDE_VERSION,
         "binary": "/opt/bench/session.py",
         "permission_mode": "bypassPermissions",
-        # A retry would continue one rpi session and skip the ones after it.
+        # A retry would continue one session and skip the ones after it.
         "cost_limits": {"cost_limit": 0, "net_cost_limit": 0, "max_retries": 0},
         "env": {
             "BENCH_SIDE": side,
             "BENCH_STEP_CAP": str(step_cap),
-            "BENCH_PLUGIN": "/opt/rpi/plugins/rpi",
+            "BENCH_PLUGINS": "/opt/plugins",
+            # Every side does all of its work with the same model.
+            "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-6",
             "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1",
         },
     }
@@ -290,10 +302,10 @@ def build_image(agent: Path) -> None:
     subprocess.run(["docker", "tag", IMAGE, BASE_IMAGE], check=True)
     context = WORK / "image"
     shutil.rmtree(context, ignore_errors=True)
-    (context / "plugin").mkdir(parents=True)
-    archive = ["git", "-C", SKILLS, "archive", "HEAD", "plugins/rpi"]
-    plugin = subprocess.run(archive, capture_output=True, check=True).stdout
-    subprocess.run(["tar", "-x", "-C", context / "plugin"], input=plugin, check=True)
+    plugins = context / "plugins"
+    shutil.copytree(SKILLS / "plugins/rpi", plugins / "rpi")
+    for name in (".claude-plugin", "agents", "scripts", "skills"):
+        shutil.copytree(HERE.parent / name, plugins / "shaztack" / name)
     for name in ("Dockerfile", "session.py"):
         shutil.copy(HERE / name, context)
     subprocess.run(["docker", "build", "-q", "--build-arg", f"BASE={BASE_IMAGE}", "-t", IMAGE, context], check=True)
@@ -364,6 +376,7 @@ def read_run(run_dir: Path, plan: Plan, code: int) -> Run:
         return Run(name, f"{len(finished)} of {len(steps)} steps finished, runner exit code {code}", {})
     numbers = {key: sum(row[key] for row in rows) for pair in TESTS for key in pair}
     numbers["erosion"] = max(rows, key=lambda row: row["idx"])["erosion"]
+    numbers["strict"] = sum(row["passed_tests"] == row["total_tests"] for row in rows)
     numbers["cost"] = sum(map(step_cost, steps))
     numbers["minutes"] = sum(row["duration"] for row in rows) / 60
     numbers["sessions"] = sum(map(session_count, steps))
@@ -390,7 +403,7 @@ def write_report(pairs: list[Pair]) -> str:
     good = [pair.runs for pair in pairs if not pair.error]
     status = "complete" if len(good) == plan.runs else "incomplete"
     lines = [
-        f"# {plan.problem}: plain and HumanLayer rpi",
+        f"# {plan.problem}: {', '.join(plan.sides)}",
         "",
         f"{status}: {len(good)} of {plan.runs} pairs",
         "",
@@ -398,13 +411,14 @@ def write_report(pairs: list[Pair]) -> str:
         "",
     ]
     if good:
-        means = [Run(f"{side}, mean", "", mean(runs)) for side, runs in zip(SIDES, zip(*good))]
+        means = [Run(f"{side}, mean", "", mean(runs)) for side, runs in zip(plan.sides, zip(*good))]
         lines += [
-            "| Run | Tests passed | Core | Regression | Erosion | Cost | Time | Sessions |",
-            "|---|---|---|---|---|---|---|---|",
+            "| Run | Strict steps | Tests passed | Core | Regression | Erosion | Cost | Time | Sessions |",
+            "|---|---|---|---|---|---|---|---|---|",
             *(table_row(run) for run in [*means, *(run for runs in good for run in runs)]),
             "",
-            "Erosion is from the last step, and lower is better. The other numbers add up all steps.",
+            "A strict step passes all of its tests, also those of earlier steps. Erosion is from the last step, and lower is better, "
+            "but many small helpers can lower it too. The other numbers add up all steps.",
         ]
     if left_out := [f"- Pair {pair.number}: {pair.error}" for pair in pairs if pair.error]:
         lines += ["", "Left out of the table:", "", *left_out]
@@ -421,7 +435,7 @@ def table_row(run: Run) -> str:
 
     tests = [f"{short(passed)} of {short(total)}" for passed, total in TESTS]
     erosion, cost, minutes = (run.numbers[key] for key in ("erosion", "cost", "minutes"))
-    cells = [run.name, *tests, f"{erosion:.3f}", f"${cost:.2f}", f"{minutes:.1f} min", short("sessions")]
+    cells = [run.name, short("strict"), *tests, f"{erosion:.3f}", f"${cost:.2f}", f"{minutes:.1f} min", short("sessions")]
     return f"| {' | '.join(cells)} |"
 
 

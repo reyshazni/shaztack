@@ -1,4 +1,4 @@
-# One image for both sides. Only --plugin-dir turns the plugin on.
+# One image for all sides. Only --plugin-dir turns the plugin on.
 ARG BASE
 FROM ${BASE}
 LABEL shaztack.benchmark=slopcodebench
@@ -9,7 +9,7 @@ RUN git config --system user.name bench \
     && git config --system --replace-all safe.directory "*"
 # The agent can use them to look at JSON and processes.
 RUN apt-get update && apt-get install -y --no-install-recommends jq procps && rm -rf /var/lib/apt/lists/*
-COPY plugin /opt/rpi
+COPY plugins /opt/plugins
 COPY --chmod=755 session.py /opt/bench/session.py
-RUN chmod -R a+rX /opt/rpi
+RUN chmod -R a+rX /opt/plugins
 USER agent

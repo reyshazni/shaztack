@@ -8,7 +8,7 @@ import sys
 import traceback
 from pathlib import Path
 
-PLUGIN = Path(os.environ["BENCH_PLUGIN"])
+PLUGINS = Path(os.environ["BENCH_PLUGINS"])
 PHASES = (
     ("research", "Write the research questions and then the research. Do not change product code."),
     ("design", "Create the design discussion. Do not change product code."),
@@ -72,7 +72,7 @@ def start_session(name: str) -> None:
 
 
 def pass_on(line: str) -> dict | None:
-    """Returns the line if it is a result, which gets another type here, because the runner keeps only the last one."""
+    """Prints the line, or returns it if it is a result."""
     try:
         payload = json.loads(line)
     except json.JSONDecodeError:
@@ -81,7 +81,6 @@ def pass_on(line: str) -> dict | None:
     if payload["type"] != "result":
         emit(payload)
         return None
-    emit({**payload, "type": "session_result"})
     return payload
 
 
@@ -95,7 +94,37 @@ def rpi(step: Step, task: str) -> None:
     Path(folder).mkdir(parents=True)
     for name, request in PHASES:
         prompt = f"/rpi:rpi {request} Task directory: {folder}\n\n{NOBODY_ANSWERS}\n\nThe task:\n\n{task}"
-        session(step, name, prompt, "--plugin-dir", str(PLUGIN))
+        session(step, name, prompt, "--plugin-dir", str(PLUGINS / "rpi"))
+
+
+def shaztack(step: Step, task: str) -> None:
+    """One ticket, as a user gives it. The user then merges the branch."""
+    start_repo()
+    session(step, "shaztack", f"/shaztack:go {NOBODY_ANSWERS}\n\nThe ticket:\n\n{task}", "--plugin-dir", str(PLUGINS / "shaztack"))
+    # The worktrees of the workers are copies of the code, and the runner would count them.
+    for line in git("worktree", "list", "--porcelain").splitlines():
+        if line.startswith("worktree ") and Path(line[9:]) != Path.cwd():
+            git("worktree", "remove", "--force", "--force", line[9:])
+    if branch := git("branch", "--show-current"):
+        git("switch", "-q", "main")
+        git("merge", "-q", "--ff-only", branch)
+
+
+def start_repo() -> None:
+    if not Path(".git").exists():
+        git("init", "-q", "-b", "main")
+        git("commit", "-q", "--allow-empty", "-m", "chore: start")
+    # A worker starts from a commit, so it sees only what is committed.
+    git("add", "-A")
+    if git("status", "--porcelain"):
+        git("commit", "-q", "-m", "chore: add given files")
+
+
+def git(*args: str) -> str:
+    done = subprocess.run(["git", *args], capture_output=True, text=True)
+    if done.returncode:
+        raise StepError(f"git {args[0]} failed: {done.stderr.strip()}")
+    return done.stdout.strip()
 
 
 def session(step: Step, name: str, prompt: str, *flags: str) -> None:
@@ -111,6 +140,8 @@ def session(step: Step, name: str, prompt: str, *flags: str) -> None:
             result = pass_on(line) or result
     if result is None:
         raise StepError(f"claude ended without a result, exit code {claude.returncode}")
+    # Background agents give one session several results. The last one has the whole cost.
+    emit({**result, "type": "session_result"})
     step.add(result)
     if result["is_error"] or result["subtype"] != "success":
         raise StepError(f"the {name} session ended with {result['subtype']}")
@@ -121,7 +152,7 @@ def main() -> None:
     step = Step(flags, float(os.environ["BENCH_STEP_CAP"]))
     error = None
     try:
-        {"plain": plain, "rpi": rpi}[os.environ["BENCH_SIDE"]](step, task)
+        {"plain": plain, "rpi": rpi, "shaztack": shaztack}[os.environ["BENCH_SIDE"]](step, task)
     except StepError as failure:
         error = str(failure)
     except Exception as failure:
