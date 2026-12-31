@@ -1,0 +1,29 @@
+internal_name: claude-sonnet-5-6
+provider: anthropic
+pricing:
+  input: 3
+  output: 15
+  cache_read: 0.30
+  cache_write: 3.75
+thinking_style: effort
+aliases:
+  - claude-sonnet-5-6
+  - sonnet-5-6x
+
+agent_specific:
+  claude_code:
+    endpoint: anthropic
+
+  mini_swe:
+    model_name: anthropic/claude-sonnet-5-6
+    model_class: litellm
+
+  codex:
+    thinking: medium
+
+  opencode:
+    provider_name: anthropic
+
+provider_slugs:
+  bedrock: anthropic.claude-sonnet-5-6
+  foundry: claude-sonnet-5-6
