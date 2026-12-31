@@ -34,6 +34,6 @@ A new agent that did not write the code does this. It gets the scope: the diff o
 2. Before you keep one, try to make it needless: a better name, a type, or a test that fails when somebody breaks the rule. Do this only if it is small and inside the scope. Otherwise keep the comment.
 3. **Never lose a real reason.** Shorten it to its point. If it needs more than one line, it is a decision: write an ADR and leave the link. If you are not sure that a security, data or money reason is old, keep it and list it for the user.
 4. Check a claim about an outside tool in its docs or its code. Correct it if it is wrong.
-5. Change only comments. Prove it: the code without comments is the same before and after, and the check command passes.
+5. Apart from the small changes of step 2, change only comments. Prove it: without comments, the code differs before and after only by them, and the check command passes.
 
 Report how many comments went, each one that stayed with its reason, each reason that moved and where, and what the user must decide.
