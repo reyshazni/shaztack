@@ -14,7 +14,7 @@ import flow  # noqa: E402
 
 CHECK = "test -f built.txt"
 NOTES = {
-    "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Who else uses it\nnobody\n## Forecast\nbuilt.txt",
+    "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Why it is so\ncommit 1a2b\n## Who else uses it\nnobody\nSafe because: nobody calls it\nProven: `rg parser` finds one place\nOther repos: not searched, no API\n## Not known\nnothing, ran it\n## Forecast\nbuilt.txt",
     "unclear": "None: the request has one sentence\n## Second reader\nfound nothing in the one sentence",
     "design": "".join(f"## {name}\nx\n" for name in (*flow.PAGE, "Later changes")) + f"Check: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nPage: VERSION\nDoor: two-way, one file",
     "review": "Commit: HEAD\n## Cleaning\nx\n## Request sentence by sentence\nx\n## Refused input\nx\n## Tests\nx\n## Findings\nNone: read the diff",
@@ -49,7 +49,7 @@ class FlowTest(RepoTest):
         self.finish("feature")
         steps = {"trace": "know how it works", "design": "give it a shape", "review": "clean and review"}
         for name, step in steps.items():
-            for part in re.findall(r"^(?:## .*|[A-Z]\w+:)", NOTES[name], re.MULTILINE):
+            for part in re.findall(r"^(?:## .*|[A-Z][\w ]+:)", NOTES[name], re.MULTILINE):
                 with self.subTest(note=name, part=part):
                     self.note(name, NOTES[name].replace(part, "gone"))
                     self.assertEqual(self.flow(), step)
@@ -102,7 +102,8 @@ class FlowTest(RepoTest):
         self.note("design", design.replace("Page: VERSION\n", ""))
         printed = self.run_flow().stdout
         version, page = re.search(r"----- page (\w+) -----\n(.*)\n----- end", printed, re.DOTALL).groups()
-        self.assertEqual(re.findall("^## (.*)", page, re.MULTILINE), list(flow.PAGE))
+        self.assertEqual(re.findall("^## (.*)", page, re.MULTILINE), [*flow.UNDERSTOOD, *flow.PAGE])
+        self.assertIn("Safe because: nobody calls it", page)
         self.assertIn(example, page)
         self.note("design", design.replace("VERSION", f"`{version}`"))
         self.assertEqual(self.flow(), "READY")
@@ -110,6 +111,19 @@ class FlowTest(RepoTest):
         self.assertEqual(self.flow(), "READY")
         self.note("design", design.replace("VERSION", version).replace("pay 20", "pay 99"))
         self.assertEqual(self.flow(), "give it a shape")
+
+    def test_a_new_fact_about_what_can_break_needs_a_new_yes(self):
+        self.finish("feature")
+        self.note("trace", NOTES["trace"].replace("nobody\n", "the refund\n"))
+        self.assertRegex(self.run_flow().stdout, r"OPEN: 3 of[^$]*the yes of the user[^$]*the refund")
+
+    def test_a_small_change_needs_the_safe_fact_but_not_the_history(self):
+        self.finish("small")
+        short = re.sub(r"## Why it is so\n.*\n|Other repos.*\n|## Not known\n.*\n", "", NOTES["trace"])
+        self.note("trace", short)
+        self.assertEqual(self.flow(), "READY")
+        self.note("trace", short.replace("Safe because: nobody calls it", ""))
+        self.assertEqual(self.flow(), "know how it works")
 
     def test_a_look_is_part_of_the_page(self):
         self.finish("feature")
@@ -452,7 +466,7 @@ class FlowTest(RepoTest):
         self.notes = self.repo / ".shaztack/task"
         self.run_flow(kind)
         self.build()
-        for name in NOTES.keys() - set(without):
+        for name in (name for name in NOTES if name not in without):
             self.note(name)
         self.break_it(faults_in)
 
@@ -483,10 +497,14 @@ class FlowTest(RepoTest):
         self.commit("built.txt", str(time.time_ns()))
         self.assertEqual(self.prove("HEAD", CHECK), (0, "PROVEN"))
 
+    def trace(self):
+        path = self.repo / ".shaztack/task/trace.md"
+        return path.read_text() if path.exists() else ""
+
     def note(self, name, text=None):
         head = self.sh("git rev-parse HEAD").stdout.strip()
         text = (text or NOTES[name]).replace("HEAD", head)
-        text = text.replace("VERSION", flow.version_of(flow.page_in(text)))
+        text = text.replace("VERSION", flow.version_of(flow.page_in(text, self.trace())))
         (self.repo / f".shaztack/task/{name}.md").write_text(text)
 
 

@@ -24,6 +24,8 @@ from markdown import has_text_under, in_backticks, text_under, values
 
 SCRIPTS = Path(__file__).resolve().parent
 SKILLS = SCRIPTS.parent / "skills"
+# From trace.md: what the user must know before they judge the design.
+UNDERSTOOD = ("Path today", "Why it is so", "Who else uses it", "Not known")
 # The same in architect/page.md.
 PAGE = (
     "Input and output",
@@ -88,7 +90,7 @@ def the_approved_page(text, task):
     """The user approves what they saw. An old yes does not count for a page that changed."""
     if not all(has_text_under(text, name) for name in PAGE):
         return ["then the yes of the user"]
-    page = page_in(text)
+    page = page_in(text, read(task.folder / "trace.md"))
     version = version_of(page)
     missing = words_of_the_user("Approved")(text, task)
     if not missing and version in [value.strip("` ") for value in values(text, "Page")]:
@@ -100,10 +102,14 @@ def the_approved_page(text, task):
     ]
 
 
-def page_in(design):
+def page_in(design, trace):
     """Only a user interface has a look."""
     parts = [*PAGE, "Look"] if has_text_under(design, "Look") else PAGE
-    return "\n\n".join(f"## {name}\n{text_under(design, name)}" for name in parts)
+    return "\n\n".join(
+        f"## {name}\n{text_under(note, name)}"
+        for note, names in ((trace, UNDERSTOOD), (design, parts))
+        for name in names
+    )
 
 
 def version_of(page):
@@ -264,11 +270,21 @@ def trial_files(task):
 # Steps and kinds.
 
 
-KNOW = Step(
-    "know how it works",
-    (in_note("trace.md", headings("Path today", "Owner", "Run", "Who else uses it", "Forecast"), known_facts),),
-    ("go/playbooks/trace.md",),
-)
+def know(*evidence, rules=()):
+    return Step(
+        "know how it works",
+        (
+            in_note(
+                "trace.md",
+                headings("Path today", "Owner", "Run", "Who else uses it", "Forecast"),
+                line("Safe because", "the one fact that this change depends on"),
+                line("Proven", 'the command and its result, or "unproven: <why>"'),
+                known_facts,
+                *evidence,
+            ),
+        ),
+        ("go/playbooks/trace.md", *rules),
+    )
 
 
 def clear(*more):
@@ -336,7 +352,11 @@ def shape(playbook):
 
 def with_a_shape(playbook, *trial):
     return (
-        KNOW,
+        know(
+            headings(*UNDERSTOOD),
+            line("Other repos", 'what uses it there, or "not searched: <why>"'),
+            rules=("how/SKILL.md", "why/SKILL.md", "blast-radius/SKILL.md"),
+        ),
         clear(headings("Second reader")),
         shape(playbook),
         BUILD,
@@ -350,7 +370,7 @@ KINDS = {
     "feature": with_a_shape("feature.md", trial_of_a_later_change),
     "bug": with_a_shape("bug-fix.md"),
     "refactoring": with_a_shape("refactoring.md", trial_of_a_later_change),
-    "small": (KNOW, clear(), BUILD, break_it(faults_caught), TEXT),
+    "small": (know(), clear(), BUILD, break_it(faults_caught), TEXT),
 }
 
 
