@@ -25,14 +25,14 @@ shaztack starts from the work of others and changes it. This page says where eac
 | `skills/arena`, `interrogate` | pstack | Two models, no settings sheet |
 | `skills/arena/engineers/` | Ours. Each profile names its sources | New |
 | `skills/rfc` | Ours, with rules from published practice: [Squarespace](https://engineering.squarespace.com/blog/2019/the-power-of-yes-if) for "yes, if", [RFC 7282](https://www.rfc-editor.org/rfc/rfc7282.html) for objections that count more than votes, [Amazon](https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm) for one-way doors, [Google](https://www.industrialempathy.com/posts/design-docs-at-google/) for options with their price | New. The ready check has no source |
-| `skills/how`, `why`, `blast-radius`, `correct`, `no-comments`, `unslop`, `technical-writing`, `show-me-your-work`, `create-verification-skill`, `maintain-verification-skill` | pstack | Text for other agents removed |
+| `skills/how`, `why`, `blast-radius`, `correct`, `unslop`, `technical-writing`, `show-me-your-work`, `create-verification-skill`, `maintain-verification-skill` | pstack | Text for other agents removed |
 | `skills/deslop` | cursor-team-kit | No |
 | `skills/thermo-nuclear-code-quality-review` | thermos | Names only |
 | `skills/rpi` | HumanLayer skills | Notes in `.shaztack/`, our agent names, no offer to open an editor |
 | `agents/worker.md` | Ours. The rule of a worker with a complete brief is from pstack | New |
-| `agents/comment-sicko.md` | pstack | No |
 | `agents/thermo-nuclear-code-quality-review-subagent.md` | thermos | Names only |
 | `agents/codebase-*.md`, `outline-implementer-agent.md`, `web-search-researcher.md` | HumanLayer skills | No |
+| `skills/less-comments` | pstack `no-comments` and its agent `comment-sicko` | Written again: a comment that says why may stay, one agent, and a script checks the length |
 | `skills/diagram` | Ours, from the earlier skill `ascii-explainer` of the author | Shorter, same detail for each option, no fixed answer format |
 | `skills/kb`, `skills/troubleshoot`, `scripts/` | Ours. The method of `troubleshoot` is from the earlier skills of the author | New |
 | `benchmark/` | kuli-code, by the author of shaztack | Sides for `rpi` and shaztack in place of kuli-code, medium effort, strict steps, removes containers of a dead run |

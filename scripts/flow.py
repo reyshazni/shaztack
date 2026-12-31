@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 from typing import Callable, NamedTuple, Optional
 
+import comments
 import faults
 import repo
 from markdown import has_text_under, in_backticks, values
@@ -155,6 +156,16 @@ def proof_of_the_last_commit(task):
     return [f"the proof of commit {task.commit} with: {check}" for check in checks if check not in proven]
 
 
+def short_comments(task):
+    """The limit is for a script, the reason for a reader."""
+    allowed = read(task.folder / "comments.md")
+    long = [place for place in comments.too_long(task.start, task.commit) if place.rpartition(":")[0] not in allowed]
+    return long and [
+        f"comments of one line and at most {comments.LONGEST} characters that say why, or none, at {short(long)}. "
+        f"If the repo requires a long one, name the file and the rule in {task.folder / 'comments.md'}"
+    ]
+
+
 def faults_caught(task):
     """The record of faults.py. Without one only if nothing changed that a test can run."""
     folder = task.folder / "faults"
@@ -222,7 +233,7 @@ def clear(*more):
 
 BUILD = Step(
     "build and prove",
-    (new_commit, everything_committed, proof_of_the_last_commit),
+    (new_commit, everything_committed, short_comments, proof_of_the_last_commit),
     ("go/playbooks/build.md",),
 )
 
@@ -333,6 +344,9 @@ def print_ready(task):
     trial = task.folder / "trial.patch"
     if trial.exists():
         print(f"A later change was tried. It touched: {', '.join(trial_files(task))}")
+    long = read(task.folder / "comments.md").strip()
+    if long:
+        print(f"Tell the user: long comments stay: {long}")
     kb = knowledge_base()
     if kb:
         print(f"If this task taught something about the system, offer it to the user for {kb}, with the kb skill")

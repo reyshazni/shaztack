@@ -52,6 +52,25 @@ def new_tests(start, commit):
     return list(dict.fromkeys(next(filter(None, names)) for names in named))
 
 
+def added_lines(start, commit, name):
+    """Each new line of a file with its number."""
+    diff = output("git", "diff", "--no-renames", "-U0", start or empty_tree(), commit, "--", f":/{name}")
+    found, number = [], 0
+    for line in diff.splitlines():
+        place = re.match(r"@@ -\S+ \+(\d+)", line)
+        if place:
+            number = int(place[1])
+        elif number and line.startswith("+"):
+            found.append((number, line[1:]))
+            number += 1
+    return found
+
+
+def is_generated(commit, name):
+    head = subprocess.run(["git", "show", f"{commit}:{name}"], stdout=subprocess.PIPE, check=True).stdout[:2000]
+    return re.search(rb"(?i)code generated|do not edit|@generated", head) is not None
+
+
 def new_product_lines(start, commit):
     """Without tests. A binary file has no lines."""
     counts = entries("git", "diff", "--no-renames", "--numstat", "-z", start or empty_tree(), commit)
@@ -100,4 +119,5 @@ def succeeds(*command):
 
 
 def output(*command):
-    return subprocess.run(command, stdout=subprocess.PIPE, encoding="utf-8", check=True).stdout.rstrip("\n")
+    done = subprocess.run(command, stdout=subprocess.PIPE, encoding="utf-8", errors="surrogateescape", check=True)
+    return done.stdout.rstrip("\n")

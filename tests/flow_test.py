@@ -254,6 +254,15 @@ class FlowTest(RepoTest):
         self.note("review", NOTES["review"] + "\n## Tests\ntest_idle: the example of the request\nshows the cart: rule 2")
         self.assertEqual(self.flow(), "READY")
 
+    def test_a_long_comment_needs_the_rule_of_the_repo(self):
+        self.run_flow("small")
+        self.commit("api.go", "// Get returns the user.\n// It never returns nil.\n")
+        self.finish("small", faults_in=["api.go"])
+        self.assertIn("or none, at api.go:1.", self.run_flow().stdout)
+        self.assertEqual(self.flow(), "build and prove")
+        self.note("comments", "api.go: the linter needs docs on each public name")
+        self.assertIn("Tell the user: long comments stay: api.go: the linter needs", self.run_flow().stdout)
+
     def test_no_faults_is_an_answer_only_if_no_test_can_run_the_change(self):
         self.run_flow("small")
         self.commit("main.tf", "x")
