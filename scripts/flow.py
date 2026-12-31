@@ -9,6 +9,7 @@ and its place in a Step. A new kind is an entry in KINDS. The notes are read by 
 """
 
 import argparse
+import hashlib
 import re
 import shlex
 import subprocess
@@ -19,10 +20,21 @@ from typing import Callable, NamedTuple, Optional
 import comments
 import faults
 import repo
-from markdown import has_text_under, in_backticks, values
+from markdown import has_text_under, in_backticks, text_under, values
 
 SCRIPTS = Path(__file__).resolve().parent
 SKILLS = SCRIPTS.parent / "skills"
+# The same in architect/page.md.
+PAGE = (
+    "Input and output",
+    "Files",
+    "Main functions",
+    "Who uses whom",
+    "Libraries",
+    "Slices",
+    "Not chosen",
+    "Does not fit here",
+)
 
 
 class Task(NamedTuple):
@@ -70,6 +82,36 @@ def words_of_the_user(name):
         return [f'a line "{name}:" with only the words of the user in quotes, after they said them']
 
     return missing_words
+
+
+def the_approved_page(text, task):
+    """The user approves what they saw. An old yes does not count for a page that changed."""
+    if not all(has_text_under(text, name) for name in PAGE):
+        return ["then the yes of the user"]
+    page = page_in(text)
+    version = version_of(page)
+    missing = words_of_the_user("Approved")(text, task)
+    if not missing and version in [value.strip("` ") for value in values(text, "Page")]:
+        return []
+    return [
+        "the yes of the user for this version. Show them the page below as it is, not a summary or a link. "
+        f'After their answer, write a line \'Approved: "<their words>"\' and a line "Page: {version}"'
+        f"\n\n----- page {version} -----\n{page}\n----- end of the page -----\n"
+    ]
+
+
+def page_in(design):
+    return "\n\n".join(f"## {name}\n{text_under(design, name)}" for name in PAGE)
+
+
+def version_of(page):
+    return hashlib.sha256(page.encode()).hexdigest()[:8]
+
+
+def the_reason_for_a_new_project(text, task):
+    if repo.had_code(task.start) or values(text, "PRD"):
+        return []
+    return ['a line "PRD: <the file that the user approved, or the request if it already says what to build>"']
 
 
 def some_text(text, _):
@@ -271,15 +313,22 @@ def shape(playbook):
         (
             in_note(
                 "design.md",
-                headings("Libraries", "Calls", "Shape", "Later changes", "Slices"),
+                headings(*PAGE, "Later changes"),
                 line("Check", "the one check command in backticks"),
                 line("Lint", "the linter and its limit for complex functions, or why not"),
-                words_of_the_user("Approved"),
                 line("Door", "one-way or two-way, and why"),
+                the_reason_for_a_new_project,
                 rfc_of_one_way_doors,
+                the_approved_page,
             ),
         ),
-        ("go/playbooks/libraries.md", "architect/SKILL.md", f"go/playbooks/{playbook}", "go/playbooks/checks.md"),
+        (
+            "go/playbooks/libraries.md",
+            "architect/SKILL.md",
+            "architect/page.md",
+            f"go/playbooks/{playbook}",
+            "go/playbooks/checks.md",
+        ),
     )
 
 

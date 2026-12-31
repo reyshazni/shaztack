@@ -1,10 +1,14 @@
 """Run with: python3 -m unittest discover tests -p '*_test.py'"""
 
 import re
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import flow  # noqa: E402
+
 TEXTS = [*ROOT.glob("skills/**/*.md"), *ROOT.glob("agents/*.md")]
 SKILLS = {path.parent.name for path in ROOT.glob("skills/*/SKILL.md")}
 AGENTS = {path.stem for path in ROOT.glob("agents/*.md")}
@@ -42,6 +46,10 @@ class StructureTest(unittest.TestCase):
     def test_go_stays_a_router(self):
         """The rules of a step belong to the skill or playbook of that step."""
         self.assertLess(len((ROOT / "skills/go/SKILL.md").read_text().split()), 800)
+
+    def test_the_template_of_the_page_has_the_headings_that_the_script_reads(self):
+        template = (ROOT / "skills/architect/page.md").read_text()
+        self.assertEqual(re.findall("^## (.*)", template, re.MULTILINE), list(flow.PAGE))
 
     def test_the_source_of_each_part_is_named(self):
         sources = (ROOT / "SOURCES.md").read_text()

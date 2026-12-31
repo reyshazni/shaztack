@@ -23,6 +23,11 @@ def has_code():
     return any(is_code(name) for name in entries("git", "ls-files", "-z", ":/"))
 
 
+def had_code(commit):
+    names = entries("git", "ls-tree", "-r", "--full-tree", "--name-only", "-z", commit) if commit else []
+    return any(is_code(name) for name in names)
+
+
 def is_test(name):
     """By the names that test runners look for."""
     return is_code(name) and bool(re.search(r"(^|[/_.-])(tf)?(tests?|specs?)([/_.-]|$)|Tests?\.\w+$", name))

@@ -2,21 +2,35 @@
 
 import re
 
+FENCE = re.compile(r"\s*(`{3,}|~{3,})(.*)")
+HINT = re.compile(r"\W*<.*>\W*")
+
 
 def has_text_under(text, name):
-    """If a heading that starts with this name has text, also under its subheadings. The title does not count."""
+    """A subheading, an empty code block or a <hint> is no text."""
+    lines = [line for line, code in _under(text, name) if code or not line.startswith("#")]
+    return any(line.strip() and not FENCE.match(line) and not HINT.fullmatch(line) for line in lines)
+
+
+def text_under(text, name):
+    return "\n".join(line for line, _ in _under(text, name)).strip()
+
+
+def _under(text, name):
+    """The lines below each heading that starts with this name, also under its subheadings. The title does not count."""
     inside = 0
     for line, code in _lines(text):
         heading = None if code else re.match(r"(#+)\s+[\W\d]*(.*)", line)
         if not heading:
-            if inside and line.strip():
-                return True
+            if inside:
+                yield line, code
             continue
         level = len(heading[1])
         if not inside or level <= inside:
             named = level > 1 and re.match(rf"{re.escape(name)}\b", heading[2], re.IGNORECASE)
             inside = level if named else 0
-    return False
+        else:
+            yield line, code
 
 
 def values(text, name):
@@ -24,7 +38,7 @@ def values(text, name):
     found = []
     for line, code in _lines(text):
         value = None if code else re.match(rf"(?:\[[xX]\]|[\W\d])*{re.escape(name)}\**:[*\s]*(.*\w.*)", line)
-        if value and "[ ]" not in line[: value.start(1)] and not re.fullmatch(r"\W*<.*>\W*", value[1]):
+        if value and "[ ]" not in line[: value.start(1)] and not HINT.fullmatch(value[1]):
             found.append(value[1].strip())
     return found
 
@@ -35,13 +49,15 @@ def in_backticks(value):
 
 
 def _lines(text):
-    """Each line, and if it stands in a code fence."""
+    """Each line, and if it belongs to a code fence."""
     fence = ""
     for line in text.splitlines():
-        mark = re.match(r"\s*(`{3,}|~{3,})(.*)", line)
+        mark = FENCE.match(line)
         if not fence and mark:
             fence = mark[1]
+            yield line, True
         elif fence and mark and mark[1].startswith(fence) and not mark[2].strip():
             fence = ""
+            yield line, True
         else:
             yield line, bool(fence)

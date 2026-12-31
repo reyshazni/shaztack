@@ -21,7 +21,7 @@ shaztack starts from the work of others and changes it. This page says where eac
 | `skills/go/playbooks/feature.md`, `opening-a-pr.md`, `resume.md` | pstack | Written again on the same idea |
 | `skills/go/playbooks/bug-fix.md`, `refactoring.md`, `investigation.md`, `prototype.md`, `runtime-forensics.md` | pstack | Our worker, our names. Bug fix also proves that the repair is the reason |
 | `skills/go/principles/` | pstack, 18 of its principles | Files of `go`, not skills of their own |
-| `skills/architect` | pstack | Calls first, and always a stop for the user |
+| `skills/architect` | pstack | Calls first, a fixed page, and always a stop for the user |
 | `skills/arena`, `interrogate` | pstack | Two models, no settings sheet |
 | `skills/arena/engineers/` | Ours. Each profile names its sources | New |
 | `skills/rfc` | Ours, with rules from published practice: [Squarespace](https://engineering.squarespace.com/blog/2019/the-power-of-yes-if) for "yes, if", [RFC 7282](https://www.rfc-editor.org/rfc/rfc7282.html) for objections that count more than votes, [Amazon](https://www.sec.gov/Archives/edgar/data/1018724/000119312516530910/d168744dex991.htm) for one-way doors, [Google](https://www.industrialempathy.com/posts/design-docs-at-google/) for options with their price | New. The ready check has no source |

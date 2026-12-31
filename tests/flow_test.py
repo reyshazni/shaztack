@@ -10,12 +10,13 @@ from throwaway_repo import SCRIPTS, RepoTest
 
 sys.path.insert(0, str(SCRIPTS))
 import faults  # noqa: E402
+import flow  # noqa: E402
 
 CHECK = "test -f built.txt"
 NOTES = {
     "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Who else uses it\nnobody\n## Forecast\nbuilt.txt",
     "unclear": "None: the request has one sentence\n## Second reader\nfound nothing in the one sentence",
-    "design": f"## Libraries\nnone, looked for parsing\n## Calls\nx\n## Shape\nx\n## Later changes\nx\n## Slices\nx\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nDoor: two-way, one file",
+    "design": "".join(f"## {name}\nx\n" for name in (*flow.PAGE, "Later changes")) + f"Check: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nPage: VERSION\nDoor: two-way, one file",
     "review": "Commit: HEAD\n## Cleaning\nx\n## Request sentence by sentence\nx\n## Refused input\nx\n## Tests\nx\n## Findings\nNone: read the diff",
     "pr": "Why",
 }
@@ -94,10 +95,35 @@ class FlowTest(RepoTest):
                 self.note("design", NOTES["design"].replace('"yes, build it"', answer))
                 self.assertEqual(self.flow(), "give it a shape")
 
+    def test_the_user_approves_the_page_that_they_saw(self):
+        self.finish("feature")
+        example = "```sh\npay 20\n# left: 30\n```"
+        design = NOTES["design"].replace("## Files\nx", f"## Files\n{example}")
+        self.note("design", design.replace("Page: VERSION\n", ""))
+        printed = self.run_flow().stdout
+        version, page = re.search(r"----- page (\w+) -----\n(.*)\n----- end", printed, re.DOTALL).groups()
+        self.assertEqual(re.findall("^## (.*)", page, re.MULTILINE), list(flow.PAGE))
+        self.assertIn(example, page)
+        self.note("design", design.replace("VERSION", f"`{version}`"))
+        self.assertEqual(self.flow(), "READY")
+        self.note("design", design.replace("VERSION", version).replace("## Later changes\nx", "## Later changes\ny"))
+        self.assertEqual(self.flow(), "READY")
+        self.note("design", design.replace("VERSION", version).replace("pay 20", "pay 99"))
+        self.assertEqual(self.flow(), "give it a shape")
+
+    def test_a_new_project_names_its_prd(self):
+        self.sh("git rm -q app.py && git commit -qm empty")
+        self.finish("feature")
+        self.assertIn('a line "PRD:', self.run_flow().stdout)
+        self.note("design", NOTES["design"] + "\nPRD: the request says what to build")
+        self.assertEqual(self.flow(), "READY")
+
     def test_a_hint_that_was_not_filled_in_does_not_count(self):
         self.finish("feature")
         self.note("design", NOTES["design"].replace("two-way, one file", "<one-way or two-way, and why>"))
         self.assertEqual(self.flow(), "give it a shape")
+        self.note("design", NOTES["design"].replace("## Files\nx", "## Files\n<each file>"))
+        self.assertIn('"## Files" with text', self.run_flow().stdout)
 
     def test_what_the_task_did_not_commit_opens_the_build(self):
         self.finish("feature")
@@ -197,7 +223,7 @@ class FlowTest(RepoTest):
 
     def test_a_title_is_no_section(self):
         self.finish("feature")
-        self.note("design", "# The calls, shape, later changes and slices\n" + NOTES["design"].replace("## Shape\nx\n", ""))
+        self.note("design", "# The files, slices and later changes\n" + NOTES["design"].replace("## Files\nx\n", ""))
         self.assertEqual(self.flow(), "give it a shape")
 
     def test_each_finding_ends(self):
@@ -443,7 +469,9 @@ class FlowTest(RepoTest):
 
     def note(self, name, text=None):
         head = self.sh("git rev-parse HEAD").stdout.strip()
-        (self.repo / f".shaztack/task/{name}.md").write_text((text or NOTES[name]).replace("HEAD", head))
+        text = (text or NOTES[name]).replace("HEAD", head)
+        text = text.replace("VERSION", flow.version_of(flow.page_in(text)))
+        (self.repo / f".shaztack/task/{name}.md").write_text(text)
 
 
 if __name__ == "__main__":
