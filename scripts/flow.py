@@ -11,6 +11,7 @@ and its place in a Step. A new kind is an entry in KINDS. The notes are read by 
 import argparse
 import re
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 from typing import Callable, NamedTuple, Optional
@@ -71,6 +72,14 @@ def words_of_the_user(name):
 
 def some_text(text, _):
     return [] if text.strip() else ["the text"]
+
+
+def known_facts(text, _):
+    """Only with a knowledge base. Nobody has to have one."""
+    kb = knowledge_base()
+    if not kb or has_text_under(text, "Known"):
+        return []
+    return [f'"## Known" with what the knowledge base {kb} says, or the words that found nothing']
 
 
 def two_meanings(text, _):
@@ -138,7 +147,7 @@ def proof_of_the_last_commit(task):
 
 KNOW = Step(
     "know how it works",
-    (in_note("trace.md", headings("Path today", "Owner", "Run", "Who else uses it", "Forecast")),),
+    (in_note("trace.md", headings("Path today", "Owner", "Run", "Who else uses it", "Forecast"), known_facts),),
     ("go/playbooks/trace.md",),
 )
 
@@ -235,6 +244,9 @@ def print_ready(task):
     print(f"READY {task.folder.name}: commit {task.commit}, proven with: {', '.join(needed_checks(task)) or 'nothing'}")
     for words in values(read(task.folder / "design.md"), "Approved"):
         print(f"Approved by the user: {words}")
+    kb = knowledge_base()
+    if kb:
+        print(f"If this task taught something about the system, offer it to the user for {kb}, with the kb skill")
     left = repo.uncommitted()
     if left:
         print(f"Not committed, and there before the task or from the user: {short(left)}")
@@ -300,6 +312,14 @@ def proofs(task):
 
 
 # Files and text.
+
+
+def knowledge_base():
+    """Its folder, or None. A wrong setting is an error, not a missing knowledge base."""
+    found = subprocess.run(["sh", SCRIPTS / "kb.sh"], capture_output=True, encoding="utf-8", check=False)
+    if found.returncode not in (0, 3):
+        raise ValueError(found.stderr.strip())
+    return found.stdout.strip() or None
 
 
 def print_rules(step, task):

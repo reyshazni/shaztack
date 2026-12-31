@@ -41,6 +41,25 @@ class RepoTest(unittest.TestCase):
     def sh(self, command):
         return subprocess.run(command, shell=True, cwd=self.repo, env=self.env, capture_output=True, text=True, check=True)
 
+    def workspace(self, name):
+        """What `keel workspace` leaves around the repo."""
+        kb = self.repo.parent / name
+        kb.mkdir()
+        (kb / "keel.yaml").touch()
+        (self.repo.parent / ".claude").mkdir(exist_ok=True)
+        (self.repo.parent / ".claude/settings.json").write_text('{"permissions": {"allow": ["Bash(keel search:*)"]}}')
+        return kb
+
+    def fake_keel(self):
+        kb = self.repo.parent / "elsewhere/my kb"
+        kb.mkdir(parents=True)
+        (kb / "keel.yaml").touch()
+        keel = self.repo.parent / "keel"
+        keel.write_text("#!/bin/sh\nprintf '%s|' \"$@\"\n")
+        keel.chmod(0o755)
+        self.env["PATH"] = f"{self.repo.parent}:{self.env['PATH']}"
+        return kb
+
 
 class ScriptsTest(RepoTest):
     def test_a_good_commit_is_proven(self):
@@ -90,18 +109,40 @@ class ScriptsTest(RepoTest):
         self.sh("git config shaztack.kb /does/not/exist")
         self.assertEqual(self.kb("search", "x").returncode, 1)
 
+    def test_the_kb_of_the_keel_workspace_is_found(self):
+        self.fake_keel()
+        kb = self.workspace("team-kb")
+        self.assertEqual(self.kb().stdout.strip(), str(kb))
+        self.assertEqual(self.kb("search", "x").stdout, f"-C|{kb}|search|x|")
+        away = tempfile.TemporaryDirectory()
+        self.addCleanup(away.cleanup)
+        self.sh(f"git worktree add -q --detach '{away.name}/tree'")
+        done = subprocess.run(["sh", SCRIPTS / "kb.sh"], cwd=f"{away.name}/tree", env=self.env, capture_output=True, text=True)
+        self.assertEqual(done.stdout.strip(), str(kb))
+
+    def test_a_kb_nearby_without_a_workspace_is_not_used(self):
+        self.fake_keel()
+        self.workspace("test-kb")
+        (self.repo.parent / ".claude/settings.json").unlink()
+        self.assertEqual(self.kb().returncode, 3)
+
+    def test_several_kbs_are_a_question(self):
+        self.fake_keel()
+        self.workspace("one")
+        self.workspace("two")
+        found = self.kb()
+        self.assertEqual(found.returncode, 3)
+        self.assertIn("Several", found.stderr)
+
+    def test_the_kb_can_be_turned_off(self):
+        self.fake_keel()
+        self.workspace("team-kb")
+        self.sh("git config shaztack.kb none")
+        self.assertEqual(self.kb().returncode, 3)
+
     def kb(self, *args):
         return subprocess.run(["sh", SCRIPTS / "kb.sh", *args], cwd=self.repo, env=self.env, capture_output=True, text=True)
 
-    def fake_keel(self):
-        kb = self.repo.parent / "my kb"
-        kb.mkdir()
-        (kb / "keel.yaml").touch()
-        keel = self.repo.parent / "keel"
-        keel.write_text("#!/bin/sh\nprintf '%s|' \"$@\"\n")
-        keel.chmod(0o755)
-        self.env["PATH"] = f"{self.repo.parent}:{self.env['PATH']}"
-        return kb
 
 class FlowTest(RepoTest):
     def setUp(self):
@@ -153,6 +194,15 @@ class FlowTest(RepoTest):
         self.assertEqual(self.flow("feature"), "settle what is unclear")
         self.note("unclear")
         self.assertEqual(self.flow(), "READY")
+
+    def test_what_the_kb_knows_is_needed_only_with_a_kb(self):
+        self.finish("feature")
+        self.assertNotIn("offer it", self.run_flow().stdout)
+        self.fake_keel()
+        self.workspace("team-kb")
+        self.assertEqual(self.flow(), "know how it works")
+        self.note("trace", NOTES["trace"] + "\n## Known\nnothing found for: parser")
+        self.assertIn("offer it to the user", self.run_flow().stdout)
 
     def test_only_quoted_words_of_the_user_are_an_approval(self):
         self.finish("feature")

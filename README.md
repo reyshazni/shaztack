@@ -31,10 +31,13 @@ It stops for you at decisions that are hard to undo, and before it builds a new 
 
 ## Connect a knowledge base
 
-Optional. One repo uses one knowledge base:
+Optional. If your repo is in a folder that `keel workspace` set up, shaztack finds the knowledge base by itself. Without one, it works the same.
+
+To choose another one, or to turn it off for a repo:
 
 ```sh
 git config shaztack.kb ~/path/to/my-kb
+git config shaztack.kb none
 ```
 
 ## Work on it
