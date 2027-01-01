@@ -2,12 +2,18 @@
 
 How the orchestrator gives slices to workers, and checks them. The orchestrator does not write the code itself, also not when it is short. Only a `small` change needs no worker.
 
+## The tests first
+
+Start `shaztack:tester` once for the whole task, after the yes of the user. Its brief stands alone: the request in the words of the user, the base commit, the path of the design, the slices with their promises, and the test command. It commits the tests of each slice as its own commit. Put the commit of a slice on the feature branch before the worker of that slice starts.
+
+Its report can say that a promise is wrong or has two meanings. That is a question for the user, before the code. Without promises on the page, skip this.
+
 ## One slice
 
 Start `shaztack:worker`, a new one for each slice and never two slices in one brief, in the background and without a name. It has its own worktree. Its brief stands alone:
 
 - the goal in the words of the user, and the slice
-- the base commit, as a full hash
+- the base commit with the tests of this slice, as a full hash
 - the paths of the design and the trace, not their text
 - the files of the forecast, and the check command
 - for Go, the path of [Go code](go-code.md)

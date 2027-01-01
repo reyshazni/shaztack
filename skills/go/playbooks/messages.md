@@ -32,7 +32,7 @@ Only after `flow.py` prints READY. Each line "Tell the user" of its output goes 
 ```
 Result:   <what the user can do now>
 Changed:  <files and commits, and the branch>
-Proof:    <the check, and how many planted bugs were caught>
+Proof:    <the check, how many promises hold, and how many planted bugs were caught>
 Weak:     <what nobody tried or proved>
 Refused:  <findings that stay, and why>
 Found:    <open problems outside this task, or "none">

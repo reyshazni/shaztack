@@ -20,7 +20,6 @@ import re
 import signal
 import subprocess
 import sys
-import tempfile
 import time
 from pathlib import Path
 
@@ -77,10 +76,15 @@ def files_of(patch):
     return re.findall(r"^diff --git a/(.+) b/", text_of(patch), re.MULTILINE)
 
 
+def logs(folder):
+    """What the test runs printed under the faults."""
+    return "\n".join(text_of(log) for log in (patch.with_suffix(".log") for patch in patches(folder)) if log.exists())
+
+
 def idle_tests(folder, start, commit):
     """New tests that failed under no fault. A table of cases counts as one."""
-    logs = "\n".join(text_of(log) for log in (patch.with_suffix(".log") for patch in patches(folder)) if log.exists())
-    return [name for name in repo.new_tests(start, commit) if not re.search(rf"{re.escape(name)}\b", logs)]
+    printed = logs(folder)
+    return [name for name in repo.new_tests(start, commit) if not re.search(rf"{re.escape(name)}\b", printed)]
 
 
 def is_caught(folder, commit):
@@ -111,13 +115,8 @@ def main(task, commit, command, slow=False):
 
 
 def caught_now(faults, commit, command, slow):
-    with tempfile.TemporaryDirectory() as temp:
-        copy = Path(temp).resolve() / "tree"
-        repo.output("git", "-c", "core.hooksPath=/dev/null", "worktree", "add", "-q", "--detach", copy, commit)
-        try:
-            return try_each(faults, copy, command, slow)
-        finally:
-            repo.succeeds("git", "worktree", "remove", "--force", copy)
+    with repo.clean_copy(commit) as copy:
+        return try_each(faults, copy, command, slow)
 
 
 def try_each(faults, copy, command, slow):

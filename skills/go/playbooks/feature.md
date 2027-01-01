@@ -4,11 +4,12 @@ Adapted from the feature playbook of pstack.
 
 1. Play three likely later changes and list the files that each one touches. One of them adds one more of a kind that this work brings, such as one more option, type or rule. Another agent will [build it](break.md) on the finished code with only these files. If a small change touches many places, choose another shape, as [one reason, one place](../principles/one-reason-one-place.md) says.
 2. Group the files by their reason to change. Two reasons that can ship alone are two pull requests, so make them two tasks. Cut each one into slices. If a rule stands in several places, the first slice gives it one owner and changes no behavior. Each slice works end to end and can be reverted alone. The first one crosses the riskiest part. A one-way door gets its own slice.
-3. In a new project, the user also reads the code of the first slice, because later slices copy it.
-4. In a new project, the first slice also adds the [check command](checks.md). If it has an app, a slice adds its `verify` skill, as [Try it](try-it.md) says.
-5. [Build](build.md) the slices. Slices that touch the same files run one after the other.
-6. After each slice, look at its diff for the smells below. Clean only when you find one, and only what this slice touched.
-7. If the same kind of difference from the shape comes back, stop. Go back to the shape with what you learned.
+3. Name the promises of each slice. The [tests](tests.md) come before its code, from another agent.
+4. In a new project, the user also reads the code of the first slice, because later slices copy it.
+5. In a new project, the first slice also adds the [check command](checks.md). If it has an app, a slice adds its `verify` skill, as [Try it](try-it.md) says.
+6. [Build](build.md) the slices. Slices that touch the same files run one after the other.
+7. After each slice, look at its diff for the smells below. Clean only when you find one, and only what this slice touched.
+8. If the same kind of difference from the shape comes back, stop. Go back to the shape with what you learned.
 
 ## Smells
 

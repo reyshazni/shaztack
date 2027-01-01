@@ -27,4 +27,4 @@ What a new or changed Go file follows, unless the repo has its own rule. From th
 - `user.Service`, not `user.UserService`. `Name()`, not `GetName()`.
 - Embed a type only if you want every one of its methods.
 
-Run the tests with `-race`. A test that skips because a variable is missing fails in CI instead.
+The runner of the promises is `package x_test`, with a table and `t.Run(<name of the promise>, ...)`. Run the tests with `-race`. A test that skips because a variable is missing fails in CI instead.

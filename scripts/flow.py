@@ -19,6 +19,7 @@ from typing import Callable, NamedTuple, Optional
 
 import comments
 import faults
+import promises
 import repo
 from markdown import has_text_under, in_backticks, names_file, text_under, values
 
@@ -358,11 +359,76 @@ def faults_caught(task):
     return [f"each fault caught by: python3 {script} {task.folder.name} {task.commit} '<test command>'"]
 
 
-def a_reason_for_each_idle_test(text, task):
-    idle = [name for name in faults.idle_tests(task.folder, task.start, task.commit) if name not in text]
+def no_idle_tests(task):
+    """Without an excuse, because an agent always finds one."""
+    idle = faults.idle_tests(task.folder, task.start, task.commit)
     return idle and [
-        f'under "## Tests" the rule of the request that each of these new tests explains, because no fault made them '
-        f"fail: {short(idle)}. Otherwise remove it, or merge it into a table"
+        f"the removal of new tests that failed under no fault, or one table with a test that failed: {short(idle)}"
+    ]
+
+
+def promises_on_the_page(text, _):
+    return [] if values(text, "No promises") else promises.wrong_on_the_page(text)
+
+
+def each_promise_failed_once(task):
+    """A test that nobody saw fail proves nothing. The old code shows it, or a fault."""
+    design = read(task.folder / "design.md")
+    if values(design, "No promises") or values(read(task.folder / "faults.md"), "No faults"):
+        return []
+    seen = set()
+    if repo.had_code(task.start):
+        seen = promises.failed_on_the_old_code(task.folder, task.start, task.commit)
+    if seen is None:
+        script = shlex.quote(str(SCRIPTS / "promises.py"))
+        return [f"the promises on the old code: python3 {script} {task.folder.name} {task.commit} '<test command>'"]
+    names = promises.on_the_page(design)
+    unseen = [name for name in names if name not in seen | promises.named_in(faults.logs(task.folder), names)]
+    return unseen and [f"a fault that makes the test of each of these promises fail: {short(unseen, most=20)}"]
+
+
+def only_tests_of_the_page(task):
+    """The page is the budget of tests. One more test costs a yes of the user, not an excuse."""
+    page = text_under(read(task.folder / "design.md"), promises.PLACE)
+    extra = [name for name in repo.new_tests(task.start, task.commit) if not promises.named_in(page, [name])]
+    return extra and [
+        f"the removal of tests outside the page: {short(extra, most=20)}. Delete what only helped to build. "
+        'If it is a rule that the user needs, propose it as a promise. '
+        'The line "Runner:" names the test function that runs the table'
+    ]
+
+
+def promises_outside_the_package(task):
+    design = read(task.folder / "design.md")
+    inside = promises.inside_the_package(design, task.start, task.commit)
+    if not inside or values(design, "Runner inside"):
+        return []
+    return [
+        f'the tests of the promises in "package <name>_test", because private names change: {short(inside)}. '
+        'If that is impossible, a line "Runner inside: <why>" in design.md'
+    ]
+
+
+def promises_kept(task):
+    """Who builds can make a test green by changing it, so a changed line needs a reason that the user sees."""
+    design = read(task.folder / "design.md")
+    files = promises.runner_files(design, task.start, task.commit)
+    lost = repo.lines_taken_from(files, task.start, task.commit)
+    if not lost or values(design, "Promise test changed"):
+        return []
+    return [
+        f"the tests of the promises as the tester wrote them, because lines were changed or removed in {short(lost)}. "
+        'If it is right, a line "Promise test changed: <what and why, and who accepted it>" in design.md'
+    ]
+
+
+def compared_or_not(text, task):
+    """The tests know only what somebody thought of. The old program knows the rest."""
+    if not repo.had_code(task.start) or values(text, "Compared") or values(text, "Not compared"):
+        return []
+    return [
+        'a line "Compared: <which configurations and requests, old against new>: <each difference, or none>", '
+        'or "Not compared: <why>"'
     ]
 
 
@@ -447,7 +513,7 @@ REVIEW = Step(
     ),
     ("go/playbooks/opening-a-pr.md",),
 )
-TRIED = in_note("review.md", headings("Tried in the app", "Tests"), tried_or_not, a_reason_for_each_idle_test)
+TRIED = in_note("review.md", headings("Tried in the app"), tried_or_not, compared_or_not)
 TEXT = Step(
     "write the text",
     (in_note("pr.md", some_text),),
@@ -469,6 +535,7 @@ def shape(playbook):
                 line("Lint", "the linter and its limit for complex functions, or why not"),
                 line("Door", "one-way or two-way, and why"),
                 line("Data", f"none, two-way or one-way, as {SKILLS / 'data-design/SKILL.md'} says"),
+                promises_on_the_page,
                 structure_first,
                 data_design,
                 the_reason_for_a_new_project,
@@ -480,6 +547,7 @@ def shape(playbook):
             "go/playbooks/libraries.md",
             "architect/SKILL.md",
             "architect/page.md",
+            "go/playbooks/tests.md",
             f"go/playbooks/{playbook}",
             "go/playbooks/checks.md",
         ),
@@ -495,9 +563,9 @@ def with_a_shape(playbook, *trial):
         ),
         clear(headings("Second reader")),
         shape(playbook),
-        BUILD,
+        BUILD._replace(evidence=(*BUILD.evidence, only_tests_of_the_page, promises_outside_the_package, promises_kept)),
         REVIEW,
-        break_it(faults_caught, *trial, TRIED, rules=("go/playbooks/try-it.md",)),
+        break_it(each_promise_failed_once, faults_caught, *trial, TRIED, rules=("go/playbooks/try-it.md",)),
         TEXT,
     )
 
@@ -510,7 +578,7 @@ KINDS = {
         know(),
         clear(),
         BUILD._replace(evidence=(no_tables, *BUILD.evidence)),
-        break_it(faults_caught, a_reason_for_each_comment),
+        break_it(faults_caught, no_idle_tests, a_reason_for_each_comment),
         TEXT,
     ),
 }
@@ -546,8 +614,12 @@ def print_next_step(task):
 
 FOR_THE_USER = (
     ("design.md", "Approved", "Approved by the user"),
+    ("design.md", "No promises", "Tell the user: no promise has a test"),
+    ("design.md", "Runner inside", "Tell the user: the tests of the promises see private names"),
+    ("design.md", "Promise test changed", "Tell the user: a test of a promise was changed"),
     ("faults.md", "No faults", "Tell the user: no test was tried with a fault"),
     ("review.md", "Not tried", "Tell the user: not tried in the app"),
+    ("review.md", "Not compared", "Tell the user: old and new program were not compared"),
     ("review.md", "Refused", "Tell the user: a finding of the review stays"),
     ("design.md", "No data change", "Tell the user: files that look like a change of tables are none"),
     ("design.md", "No twin", "Tell the user: no later change was tried"),
@@ -562,6 +634,9 @@ def print_ready(task):
     for file, name, meaning in FOR_THE_USER:
         for value in values(read(task.folder / file), name):
             print(f"{meaning}: {value}")
+    old = repo.old_tests_changed(task.start, task.commit) if task.start else []
+    if old:
+        print(f"Tell the user: tests that were there before changed: {short(old)}")
     trial = task.folder / "trial.patch"
     if trial.exists():
         print(f"A later change was tried. It touched: {', '.join(trial_files(task))}")

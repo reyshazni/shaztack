@@ -22,8 +22,8 @@ Agents skip steps, read half of the ticket, and say "done" too early. In shaztac
 flowchart LR
   you(["You: a ticket"]) --> know["Know<br/>how it works today"]
   know --> clear["Clear<br/>what has two meanings,<br/>checked by a second reader"]
-  clear --> shape["Shape<br/>you approve the design"]
-  shape --> build["Build<br/>workers, each commit<br/>proven in a clean copy"]
+  clear --> shape["Shape<br/>you approve the design<br/>and the promises"]
+  shape --> build["Build<br/>a tester writes the promises as tests,<br/>workers make them pass"]
   build --> review["Review<br/>sentence by sentence,<br/>by a new agent"]
   review --> broken["Break it on purpose<br/>a test must catch each fault,<br/>a later change and the real app are tried"]
   broken --> text["Text<br/>for the pull request"]

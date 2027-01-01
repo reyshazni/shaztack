@@ -8,7 +8,11 @@ Write it in `.shaztack/<task>/design.md`:
 # <what the user or the caller gets>
 
 ## Input and output
-<two or three real examples with values, one of them a failure. For a change: today and after>
+| Promise | Input | Today | After | Words |
+|---|---|---|---|---|
+| <one-word-name> | <route, command or setting, with real values> | <the result now, "nothing" if it is new> | <the result then> | "<of the request>" |
+
+Runner: <the test files that hold these rows, and the one test function that runs them>
 ## Files
 <each file that is new or changes, tests too, grouped by the reason to change. More than one reason: why not one pull request for each>
 Rule: <one rule that this work changes or adds>
@@ -29,6 +33,7 @@ First: <only with several places: the slice that gives it one owner, before the 
 ```
 
 - Write each part for a person who decides in two minutes: real names, short, no reasons that repeat.
+- The table is the whole budget of tests, as [Tests](../go/playbooks/tests.md) says: no row, no test. A row is a promise to somebody outside, never a step inside. If nothing of this work can run in a test, such as Terraform or a text, write `No promises: <why, and what proves it instead>`.
 - Search the code for the places of each rule, never answer from memory. Steps that each caller repeats in the same order are a rule too. If there are several, the structure comes first: slice 1 gathers them with the same behavior, and the change comes after it in one place. If that is too large, it is its own task and pull request, and this one waits. Why places stay apart is for the user to judge, so it stands on the page.
 - If stored data changes, in any store, add `## Data` with a drawing, as the `data-design` skill says. It comes right after the input and output. In a new project, show it and ask about it before you work out the rest.
 - For a user interface, add `## Look` as the `frontend` skill says. It becomes the last part of the page.

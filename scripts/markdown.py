@@ -49,6 +49,23 @@ def names_file(text, name):
     return any(f"/{name}".endswith(f"/{word}") or word.endswith("/") and name.startswith(word) for word in words)
 
 
+def table(text, *columns):
+    """The rows of the first table with these columns. A row of <hints> or without a name is none."""
+    header, rows = None, []
+    for line, code in _lines(text):
+        if code or not line.strip().startswith("|"):
+            if rows:
+                break
+            header = None
+            continue
+        cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if header is None:
+            header = cells if set(columns) <= set(cells) else []
+        elif header and not re.fullmatch(r"[\s|:-]+", line) and cells[0] and not HINT.fullmatch(cells[0]):
+            rows.append({**dict.fromkeys(header, ""), **dict(zip(header, cells))})
+    return rows
+
+
 def in_backticks(value):
     """Each part in backticks, or the whole value if there is none."""
     return re.findall(r"`([^`]+)`", value) or [value]

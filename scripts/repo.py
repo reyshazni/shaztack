@@ -4,6 +4,8 @@ import hashlib
 import os
 import re
 import subprocess
+import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -23,9 +25,16 @@ def has_code():
     return any(is_code(name) for name in entries("git", "ls-files", "-z", ":/"))
 
 
+def names_of(commit):
+    return entries("git", "ls-tree", "-r", "--full-tree", "--name-only", "-z", commit)
+
+
+def text_of(commit, name):
+    return output("git", "show", f"{commit}:{name}")
+
+
 def had_code(commit):
-    names = entries("git", "ls-tree", "-r", "--full-tree", "--name-only", "-z", commit) if commit else []
-    return any(is_code(name) for name in names)
+    return any(is_code(name) for name in (names_of(commit) if commit else []))
 
 
 def is_test(name):
@@ -36,6 +45,34 @@ def is_test(name):
 def changed(start, commit):
     """The files that differ and still exist."""
     return entries("git", "diff", "--diff-filter=d", "--no-renames", "--name-only", "-z", start or empty_tree(), commit)
+
+
+@contextmanager
+def clean_copy(commit):
+    with tempfile.TemporaryDirectory() as temp:
+        copy = Path(temp).resolve() / "tree"
+        output("git", "-c", "core.hooksPath=/dev/null", "worktree", "add", "-q", "--detach", copy, commit)
+        try:
+            yield copy
+        finally:
+            succeeds("git", "worktree", "remove", "--force", copy)
+
+
+def lines_taken_from(names, start, commit):
+    """The files that lost or changed a line in any commit of the task. A new line alone is no change."""
+    if not names:
+        return []
+    since = f"{start}..{commit}" if start else commit
+    files = [f":/{name}" for name in names]
+    log = entries("git", "log", "--no-renames", "--format=", "--numstat", "-z", since, "--", *files)
+    counts = [entry.strip().split("\t", 2) for entry in log]
+    return list(dict.fromkeys(name for _, gone, name in counts if gone not in ("0", "-")))
+
+
+def old_tests_changed(start, commit):
+    """Also the ones that are gone."""
+    names = entries("git", "diff", "--diff-filter=MD", "--no-renames", "--name-only", "-z", start, commit)
+    return [name for name in names if is_test(name)]
 
 
 def touched(start, commit):

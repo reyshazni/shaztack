@@ -13,11 +13,16 @@ import faults  # noqa: E402
 import flow  # noqa: E402
 
 CHECK = "test -f built.txt"
+PROMISES = """| Promise | Input | Today | After | Words |
+|---|---|---|---|---|
+| is-built | `make` | nothing | a file | "build it" |
+
+Runner: `test_promises` in app_test.py"""
 NOTES = {
     "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Why it is so\ncommit 1a2b\n## Who else uses it\nnobody\nSafe because: nobody calls it\nProven: `rg parser` finds one place\nOther repos: not searched, no API\n## Not known\nnothing, ran it\n## Forecast\nbuilt.txt",
     "unclear": "None: the request has one sentence\n## Second reader\nfound nothing in the one sentence",
-    "design": "".join(f"## {name}\nx\n" for name in flow.PAGE).replace("## Files\nx", "## Files\nRule: it is built\nPlaces: built.txt") + f"## Later changes\none more kind: `twin.py`\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nPage: VERSION\nDoor: two-way, one file\nData: none",
-    "review": "Commit: HEAD\n## Cleaning\nx\n## Tried in the app\nTried: cart: the sum is right\n## Request sentence by sentence\nx\n## Refused input\nx\n## Tests\nx\n## Findings\nNone: read the diff",
+    "design": "".join(f"## {name}\nx\n" for name in flow.PAGE).replace("## Files\nx", "## Files\nRule: it is built\nPlaces: built.txt").replace("## Input and output\nx", f"## Input and output\n{PROMISES}") + f"## Later changes\none more kind: `twin.py`\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nPage: VERSION\nDoor: two-way, one file\nData: none",
+    "review": "Commit: HEAD\n## Cleaning\nx\n## Tried in the app\nTried: cart: the sum is right\nCompared: the examples: none\n## Request sentence by sentence\nx\n## Refused input\nx\n## Findings\nNone: read the diff",
     "pr": "Why",
 }
 
@@ -48,7 +53,7 @@ class FlowTest(RepoTest):
     def test_each_part_of_each_note_is_needed(self):
         self.finish("feature")
         steps = {"trace": "know how it works", "design": "give it a shape", "review": "clean and review"}
-        tried = ("## Tried in the app", "Tried:", "## Tests")
+        tried = ("## Tried in the app", "Tried:", "Compared:")
         for name, step in steps.items():
             for part in re.findall(r"^(?:## .*|[A-Z][\w ]+:)", NOTES[name], re.MULTILINE):
                 with self.subTest(note=name, part=part):
@@ -161,7 +166,7 @@ class FlowTest(RepoTest):
 
     def test_the_data_comes_near_the_top_of_the_page(self):
         page = flow.page_in(NOTES["design"] + "\n## Data\ncarts", NOTES["trace"])
-        self.assertRegex(page, r"## Input and output\nx\n\n## Data\ncarts\n\n## Files")
+        self.assertRegex(page, r"Runner: .*\n\n## Data\ncarts\n\n## Files")
 
     def test_a_changed_table_is_never_no_data_and_never_small(self):
         (self.repo / "migrations").mkdir()
@@ -183,6 +188,8 @@ class FlowTest(RepoTest):
         self.finish("feature")
         self.assertIn('a line "PRD:', self.run_flow().stdout)
         self.note("design", NOTES["design"] + "\nPRD: the request says what to build")
+        self.assertIn("the test of each of these promises fail: is-built\n", self.run_flow().stdout)
+        (self.notes / "faults/0.log").write_text("FAIL is-built")
         self.assertEqual(self.flow(), "READY")
 
     def test_a_hint_that_was_not_filled_in_does_not_count(self):
@@ -350,17 +357,81 @@ class FlowTest(RepoTest):
         self.finish("feature", faults_in=["one.py", "two.py"])
         self.assertEqual(self.flow(), "READY")
 
-    def test_a_new_test_that_never_failed_needs_the_rule_that_it_explains(self):
+    def test_no_test_outside_the_page(self):
         self.run_flow("feature")
-        self.commit("app_test.py", "def test_useful(): pass\ndef test_idle(): pass\n")
+        self.commit("app_test.py", "def test_promises(): pass\ndef test_helper(): pass\n")
         self.commit("web.test.js", "it('shows the cart', () => {})\n")
         self.finish("feature")
-        (self.notes / "faults/0.log").write_text("FAILED app_test.py::test_useful")
         printed = self.run_flow().stdout
-        self.assertIn("test_idle, shows the cart", printed)
-        self.assertNotIn("test_useful,", printed)
-        self.note("review", NOTES["review"] + "\n## Tests\ntest_idle: the example of the request\nshows the cart: rule 2")
+        self.assertIn("the removal of tests outside the page: test_helper, shows the cart.", printed)
+        self.assertIn("build and prove", printed)
+        self.commit("web.test.js", "")
+        self.commit("app_test.py", "def test_promises(): pass\n")
+        self.note("design", NOTES["design"] + "\nPromise test changed: a helper test went")
+        self.finish("feature", without=["design"])
         self.assertEqual(self.flow(), "READY")
+
+    def test_a_small_change_keeps_no_idle_test(self):
+        self.run_flow("small")
+        self.commit("app_test.py", "def test_useful(): pass\ndef test_idle(): pass\n")
+        self.finish("small")
+        (self.notes / "faults/0.log").write_text("FAILED app_test.py::test_useful")
+        self.assertIn("a test that failed: test_idle\n", self.run_flow().stdout)
+
+    def test_who_builds_does_not_change_the_test_of_a_promise(self):
+        self.run_flow("feature")
+        self.commit("app_test.py", "def test_promises():\n    assert cart() == 3\n")
+        self.finish("feature")
+        self.assertEqual(self.flow(), "READY", "new lines are no change")
+        self.commit("app_test.py", "def test_promises():\n    assert cart() == 4\n")
+        self.finish("feature")
+        self.assertIn("changed or removed in app_test.py", self.run_flow().stdout)
+        self.note("design", NOTES["design"] + "\nPromise test changed: the user said 4")
+        self.assertIn("Tell the user: a test of a promise was changed: the user said 4", self.run_flow().stdout)
+
+    def test_a_go_test_of_a_promise_stands_outside_the_package(self):
+        self.run_flow("feature")
+        page = NOTES["design"].replace("app_test.py", "app_test.go")
+        self.commit("app_test.go", "package app\n")
+        self.finish("feature", without=["design"])
+        self.note("design", page)
+        self.assertIn('in "package <name>_test", because private names change: app_test.go.', self.run_flow().stdout)
+        self.commit("app_test.go", "package app_test\n")
+        self.build()
+        self.note("design", f"{page}\nPromise test changed: moved outside")
+        self.assertEqual(self.flow(), "clean and review")
+
+    def test_each_promise_was_seen_to_fail(self):
+        self.finish("feature")
+        self.see_the_promises_fail(names="another")
+        self.assertIn("the test of each of these promises fail: is-built\n", self.run_flow().stdout)
+        (self.notes / "faults/0.log").write_text("FAIL test_promises/is-built-twice")
+        self.assertEqual(self.flow(), "break it on purpose", "the name is a part of another one")
+        (self.notes / "faults/0.log").write_text("FAIL test_promises/is-built")
+        self.assertEqual(self.flow(), "READY")
+        (self.notes / "promises/seen").write_text("old\n")
+        self.assertIn("the promises on the old code: python3", self.run_flow().stdout)
+
+    def test_the_page_holds_the_promises_or_says_why_not(self):
+        self.finish("feature")
+        for change, missing in (
+            (("| is-built |", "| is built |"), "an own name in one word"),
+            (("Runner:", "Run:"), 'a line "Runner:'),
+            (("| is-built | `make` | nothing | a file | \"build it\" |\n", ""), "the table | Promise | Input"),
+        ):
+            with self.subTest(missing):
+                self.note("design", NOTES["design"].replace(*change))
+                self.assertIn(missing, self.run_flow().stdout)
+        self.note("design", NOTES["design"].replace(PROMISES, "a text") + "\nNo promises: the plan shows it")
+        self.assertIn("Tell the user: no promise has a test: the plan shows it", self.run_flow().stdout)
+
+    def test_ready_names_the_old_tests_that_changed(self):
+        self.commit("old_test.py", "def test_old(): pass\n")
+        self.finish("feature")
+        self.assertNotIn("tests that were there before", self.run_flow().stdout)
+        self.commit("old_test.py", "")
+        self.finish("feature")
+        self.assertIn("tests that were there before changed: old_test.py", self.run_flow().stdout)
 
     def test_a_long_comment_needs_the_rule_of_the_repo(self):
         self.run_flow("small")
@@ -597,10 +668,22 @@ class FlowTest(RepoTest):
             (self.notes / f"faults/{number}.patch").write_text(patch)
         head = self.sh("git rev-parse HEAD").stdout.strip()
         (self.notes / "faults/caught").write_text(faults.record(self.notes, head))
+        self.see_the_promises_fail()
         trial = self.notes / "trial.patch"
         trial.write_text(new_file("twin.py"))
         with (self.notes.parent / "proof" / head).open("a") as proof:
             proof.write(f"git apply {trial} && ({CHECK})\n")
+
+    def see_the_promises_fail(self, names="is-built"):
+        """The record that promises.py leaves. The script runs for real in its own tests."""
+        if not (self.notes / "design.md").exists():
+            return
+        (self.notes / "promises").mkdir(exist_ok=True)
+        code = "import sys, pathlib, promises as p; print(p.key_of(pathlib.Path(sys.argv[1]), sys.argv[2], 'HEAD'))"
+        start = (self.notes / "kind").read_text().split()[1]
+        env = self.env | {"PYTHONPATH": str(SCRIPTS)}
+        done = subprocess.run([sys.executable, "-c", code, self.notes, start], cwd=self.repo, env=env, capture_output=True, text=True, check=True)
+        (self.notes / "promises/seen").write_text(f"{done.stdout}{names}\n")
 
     def small_change(self):
         """Commits only its own file."""

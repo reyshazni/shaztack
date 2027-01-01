@@ -1,5 +1,7 @@
 # Test Behavior, Not Implementation
 
+For the reviewer, and for tests that exist. Which tests are written at all is decided on the page, as [Tests](../playbooks/tests.md) says.
+
 A test is a claim about what users of the code can observe through its interface: return values, errors, state they can read back, and effects on outside systems. Private helpers, internal call order, and intermediate data are implementation.
 
 Judge each test against two imagined edits:
