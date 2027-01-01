@@ -20,10 +20,12 @@ from typing import Callable, NamedTuple, Optional
 import comments
 import faults
 import repo
-from markdown import has_text_under, in_backticks, text_under, values
+from markdown import has_text_under, in_backticks, names_file, text_under, values
 
 SCRIPTS = Path(__file__).resolve().parent
 SKILLS = SCRIPTS.parent / "skills"
+# More edited files than this need a reason for each.
+MANY_FILES = 5
 # From trace.md: what the user must know before they judge the design.
 UNDERSTOOD = ("Path today", "Why it is so", "Who else uses it", "Not known")
 # The same in architect/page.md.
@@ -250,6 +252,28 @@ def everything_committed(task):
     ]
 
 
+def a_reason_for_each_edited_file(task):
+    """No limit, because a limit makes giant files. Two reasons are two reviews, unless the user hears why not."""
+    edited = repo.edited_by_hand(task.start, task.commit)
+    if len(edited) <= MANY_FILES:
+        return []
+    text = read(task.folder / "spread.md")
+    reasons, files, forgotten = (values(text, name) for name in ("Reason", "Files", "Forgotten"))
+    without = [name for name in edited if not any(names_file(value, name) for value in files)]
+    missing = []
+    if without or not len(reasons) == len(files) == len(forgotten):
+        missing.append(
+            'for each reason to change the three lines "Reason: <what changes>", "Files: <its files>" and '
+            f'"Forgotten: <what fails if one of them is forgotten>". Without a reason now: {short(without) or "none"}'
+        )
+    if len(reasons) > 1 and not values(text, "Together"):
+        missing.append('a pull request for each reason, or a line "Together: <why one cannot ship without the other>"')
+    return missing and [
+        f"in {task.folder / 'spread.md'}, because {len(edited)} files of the product are edited: {', '.join(missing)}. "
+        f"See {SKILLS / 'go/principles/one-reason-one-place.md'}"
+    ]
+
+
 def proof_of_the_last_commit(task):
     checks, proven = needed_checks(task), proofs(task)
     if not checks:
@@ -333,6 +357,14 @@ def trial_of_a_later_change(task):
         ]
     if not any(repo.is_code(name) and not repo.is_test(name) for name in trial_files(task)):
         return [f"a {patch} that changes the product"]
+    design = read(task.folder / "design.md")
+    forecast = "\n".join([text_under(design, "Later changes"), *values(design, "Also touched")])
+    surprise = [name for name in trial_files(task) if not repo.is_test(name) and not names_file(forecast, name)]
+    if surprise:
+        return [
+            f'a smaller trial, because "## Later changes" does not name {short(surprise)}. Give the rule one owner, '
+            'or write "Also touched: <file>: <why it must know the new one, and what fails if it is forgotten>"'
+        ]
     check = f"git apply {shlex.quote(str(patch))} && ({' && '.join(needed_checks(task))})"
     if check in proofs(task):
         return []
@@ -371,7 +403,7 @@ def clear(*more):
 
 BUILD = Step(
     "build and prove",
-    (new_commit, everything_committed, short_comments, proof_of_the_last_commit),
+    (new_commit, everything_committed, a_reason_for_each_edited_file, short_comments, proof_of_the_last_commit),
     ("go/playbooks/build.md",),
 )
 
@@ -500,6 +532,8 @@ FOR_THE_USER = (
     ("review.md", "Refused", "Tell the user: a finding of the review stays"),
     ("design.md", "No data change", "Tell the user: files that look like a change of tables are none"),
     ("design.md", "No twin", "Tell the user: no later change was tried"),
+    ("design.md", "Also touched", "Tell the user: a later change also needs an edit in"),
+    ("spread.md", "Together", "Tell the user: this has more than one reason to change, in one review"),
     ("../found.md", "Found", "Tell the user: a problem outside this task is open in found.md"),
 )
 

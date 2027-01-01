@@ -10,7 +10,7 @@ Write it in `.shaztack/<task>/design.md`:
 ## Input and output
 <two or three real examples with values, one of them a failure. For a change: today and after>
 ## Files
-<each file that is new or changes, tests too, with its one reason to change>
+<each file that is new or changes, tests too, grouped by the reason to change. More than one reason: why not one pull request for each>
 ## Main functions
 <name, input, output, and which rule or state it owns>
 ## Who uses whom

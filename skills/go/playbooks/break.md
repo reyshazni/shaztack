@@ -18,8 +18,8 @@ A change that no test can run, such as Terraform, text or a manifest, gets no in
 ## Trial of a later change
 
 1. Take the later change of the design that adds one more of a kind, such as one more option, type, rule or environment. Give the new one the behavior of one that exists, under a new name: a twin.
-2. Change only the files that the design names for it. Then run the existing cases of the original with the name of the twin, above all where it meets other features. Where the result differs, other code knows the name of the original.
-3. Each such place is a finding, and a wrong result without an error is the worst one. Repair the product: one owner answers the question, and the others ask it. If two places must stay, one test fails when they disagree. If the forecast was wrong for a good reason, correct the design.
+2. Change only the files that the design names for it under `## Later changes`. `flow.py` compares them, without the tests. Then run the existing cases of the original with the name of the twin, above all where it meets other features. Where the result differs, other code knows the name of the original.
+3. Each such place is a finding, and a wrong result without an error is the worst one. Repair the product: one owner answers the question, and the others ask it. If two places must stay, one test fails when they disagree. If a place must stay, write `Also touched: <file>: <why, and what fails if it is forgotten>` in the design, and the user sees it. Never add a file to the forecast only to pass.
 4. Save the twin with its cases as `.shaztack/<task>/trial.patch`, with `git add -A && git diff --cached --binary`. It never goes into the product. If nothing in this work comes in kinds, write `No twin: <why>` in the design, and the user sees it. `flow.py` prints the command that proves it on the last commit.
 
 After a later commit, run both commands again. Collect repairs in one commit, so that this happens once.

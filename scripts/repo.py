@@ -38,6 +38,13 @@ def changed(start, commit):
     return entries("git", "diff", "--diff-filter=d", "--no-renames", "--name-only", "-z", start or empty_tree(), commit)
 
 
+def edited_by_hand(start, commit):
+    """The files of the product that existed and changed. New files and generated ones are no spread."""
+    start = start or empty_tree()
+    names = entries("git", "diff", "--diff-filter=M", "--no-renames", "--name-only", "-z", start, commit)
+    return [name for name in names if is_code(name) and not is_test(name) and not is_generated(commit, name)]
+
+
 def changes_of_tables(start, commit):
     """The files of the product that change tables or indexes: a migration, a schema, or SQL inside the code."""
     sql = "(CREATE|create|ALTER|alter|DROP|drop) ((UNIQUE|unique) )?(TABLE|table|INDEX|index)"

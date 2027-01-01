@@ -43,6 +43,12 @@ def values(text, name):
     return found
 
 
+def names_file(text, name):
+    """By its path, by the end of its path, or by a folder above it that ends with a slash."""
+    words = filter(None, (word.rstrip(".:") for word in re.split(r"[\s`,;()|]+", text)))
+    return any(f"/{name}".endswith(f"/{word}") or word.endswith("/") and name.startswith(word) for word in words)
+
+
 def in_backticks(value):
     """Each part in backticks, or the whole value if there is none."""
     return re.findall(r"`([^`]+)`", value) or [value]

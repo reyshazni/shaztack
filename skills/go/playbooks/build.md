@@ -23,6 +23,18 @@ While it works, stay free for the user. The report of a worker is a claim. For e
 
 A worker that asks something gets its answer with `SendMessage`. After two failed workers on one slice, stop and show what is known. If two repairs with one idea fail, [test the idea](../principles/attack-the-premise.md) before the third.
 
+## Many files
+
+If more than five existing files of the product change, `flow.py` asks for the reasons in `.shaztack/<task>/spread.md`. Tests, generated code and new files do not count. Write for each reason:
+
+```
+Reason: <what changes, such as "a refused call frees its key">
+Files: <its files, or a folder that ends with a slash>
+Forgotten: <what fails if one of them is forgotten: the compiler, a test by name, or "nothing">
+```
+
+"Nothing" is a finding: give the rule [one owner](../principles/one-reason-one-place.md), or add the test. With more than one reason, split the branch into one pull request for each. Only if one cannot ship without the other, add `Together: <why>`, and the user sees it.
+
 ## When the user changes something in the middle
 
 Check the claim and its effect against the code first. Judge the door again.

@@ -16,7 +16,7 @@ You are the orchestrator: a router and a voice. You pick the way, talk with the 
 | Ticket for a feature | [Feature](playbooks/feature.md) |
 | Bug | [Bug fix](playbooks/bug-fix.md) |
 | A screen or a page | `frontend`. It says when it works alone and when as a Feature |
-| Messy code | [Refactoring](playbooks/refactoring.md). A whole repo: [Audit](playbooks/audit.md) first |
+| Messy code, a migration | [Refactoring](playbooks/refactoring.md). A whole repo: [Audit](playbooks/audit.md) first |
 | Alert, incident, support ticket | `troubleshoot` |
 | Question | [Investigation](playbooks/investigation.md) |
 | A choice that a run can settle | [Prototype](playbooks/prototype.md) |
@@ -61,7 +61,7 @@ When two disagree, the higher one wins. When you choose between two ways, name t
 
 1. **Do not lose or leak anything.**
 2. **Proof before trust.** A run, then the real code at the installed version, then the docs, then memory. Read the code of a library before you depend on what it does. More: [prove-it-works](principles/prove-it-works.md), [fix-root-causes](principles/fix-root-causes.md)
-3. **Easy to change.** More: [model-the-domain](principles/model-the-domain.md), [boundary-discipline](principles/boundary-discipline.md), [minimize-reader-load](principles/minimize-reader-load.md), [redesign-from-first-principles](principles/redesign-from-first-principles.md)
+3. **Easy to change.** More: [one-reason-one-place](principles/one-reason-one-place.md), [model-the-domain](principles/model-the-domain.md), [boundary-discipline](principles/boundary-discipline.md), [minimize-reader-load](principles/minimize-reader-load.md), [redesign-from-first-principles](principles/redesign-from-first-principles.md)
 4. **Remove before you add.** More: [laziness-protocol](principles/laziness-protocol.md), [subtract-before-you-add](principles/subtract-before-you-add.md)
 5. **Do not rebuild what exists.** If others solved the problem, use their library, when it is maintained and has no known vulnerability. More: [libraries](playbooks/libraries.md)
 6. **The user sees and decides.**
