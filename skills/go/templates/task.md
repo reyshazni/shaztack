@@ -14,7 +14,7 @@ Write it in `.shaztack/<task>/design.md`:
 |---|---|---|---|---|
 | <one-word> | <route, command or setting, with real values> | <the result now, "nothing" if it is new> | <the result then> | "<of the request>" |
 
-Runner: <the test files that hold these rows, and the one test function that runs them>
+Runner: <unit, integration or end-to-end>: <the test file that holds these rows, and the one function that runs them. One line for each type>
 ## Files
 <each file that is new or changes, tests too, grouped by the part>
 Reason: <the one reason why they change. Two reasons are a project, or a line "Together: <why one cannot ship without the other>">

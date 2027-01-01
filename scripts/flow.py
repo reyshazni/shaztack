@@ -728,6 +728,14 @@ FOR_THE_USER = (
 )
 
 
+def print_size_of_tests(task):
+    before = repo.size_of_tests(task.start) if task.start else None
+    after = repo.size_of_tests(task.commit)
+    if after is not None:
+        was = "" if before is None else f", before this task {before:.1f} times"
+        print(f"Tests are {after:.1f} times the product code{was}. Above about 2, ask why")
+
+
 def print_finished_project(task):
     plan = read(task.folder / "project.md")
     print(f"READY {task.folder.name}: {', '.join(f'{name} {state}' for name, _, state in states_of_the_tasks(task))}")
@@ -744,6 +752,7 @@ def print_ready(task):
     old = repo.old_tests_changed(task.start, task.commit) if task.start else []
     if old:
         print(f"Tell the user: tests that were there before changed: {short(old)}")
+    print_size_of_tests(task)
     trial = task.folder / "trial.patch"
     if trial.exists():
         print(f"A later change was tried. It touched: {', '.join(trial_files(task))}")

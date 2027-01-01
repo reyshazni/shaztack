@@ -17,7 +17,7 @@ PROMISES = """| Promise | Input | Today | After | Words |
 |---|---|---|---|---|
 | is-built | `make` | nothing | a file | "build it" |
 
-Runner: `test_promises` in app_test.py"""
+Runner: unit: `test_promises` in app_test.py"""
 PLAN = """## Goal
 x
 ## Today
@@ -431,7 +431,8 @@ class FlowTest(RepoTest):
         self.finish("feature")
         for change, missing in (
             (("| is-built |", "| is built |"), "an own name in one word"),
-            (("Runner:", "Run:"), 'a line "Runner:'),
+            (("Runner:", "Run:"), 'a line "Runner: <unit, integration, end-to-end>'),
+            (("unit:", "smoke:"), 'a line "Runner: <unit, integration, end-to-end>'),
             (("| is-built | `make` | nothing | a file | \"build it\" |\n", ""), "the table | Promise | Input"),
         ):
             with self.subTest(missing):
@@ -445,7 +446,10 @@ class FlowTest(RepoTest):
         self.finish("feature")
         self.assertNotIn("tests that were there before", self.run_flow().stdout)
         self.commit("old_test.py", "")
-        self.finish("feature")
+        self.commit("app.py", "x" * 50)
+        self.commit("new_test.py", "x" * 120)
+        self.finish("feature", faults_in=["app.py"])
+        self.assertIn("Tests are 2.4 times the product code, before this task 3.0 times", self.run_flow().stdout)
         self.assertIn("tests that were there before changed: old_test.py", self.run_flow().stdout)
 
     def test_a_long_comment_needs_the_rule_of_the_repo(self):

@@ -10,15 +10,41 @@ A failing test proves that a change did something. It does not prove that the te
 
 Each row of the table on the page is one [promise](../templates/promise.md). The template says how to write one.
 
-## Where they run
+## Which type
 
-- At the public entry: the route, the command, the queue, the configuration. Use as few entries as possible, the best is one. A function inside is an entry only if the page names it.
-- One runner for the table, each case a row of data: name, input, result. Use the format that the project has. A stranger must be able to add a case without knowing the code.
+Three types, by what really runs. **Integration is the default.** Go through the questions from the top, and stop at the first yes. Each promise has one type, and no case stands at two levels.
+
+| Question | Put it in | What runs |
+|---|---|---|
+| 1. Can a type, the compiler, a constraint of the database or the linter refuse it? | No test | |
+| 2. Is it a rule with many cases and without a store or a network, such as a parser, a price or a permission? | **Unit**: one table at the function that owns the rule. The page names it | One package |
+| 3. Can one running program show it? | **Integration**: one table at the route, the command or the queue | The real server with its real database. A fake only for what belongs to others |
+| 4. Does it need several programs of ours, and would the business stop without it? | **End-to-end**: one test for each main path, at most about five in the whole project | Everything real |
+| 5. Does somebody have to look and judge, or is it only for this change? | No test: [Try it](try-it.md) | The real app, by hand |
+
+What people often put in the wrong place:
+
+| It is about | It belongs to |
+|---|---|
+| A handler with a fake of our own store | Integration. The fake hides the errors of the store |
+| A query, a mapper, a helper that one place uses | The integration row that needs it. Never its own test |
+| Refused input | One table for each entry, with one row for each rule |
+| A race, a lock, a transaction | Integration, as its own test and not as a row |
+| A log line, a metric, an audit record | Only if somebody reads it, as one more column of the row that causes it |
+| Load, security, a contract with others | The goal of a test, not one more type. It takes the lowest type that can show it |
+
+## How they look
+
+- One table with one small runner for each entry. A case is a row: name, input, result. If a case needs a loop, a condition or a field of its own, it is a normal test. Use the table of the language, no own format and no new library for it.
 - Outside the code that it tests, such as `package x_test` in Go, so that a move inside changes no test and old tests run on new code. The file uses no helper of the tests inside.
-- With the real database if the repo can start one. A fake stands only for what belongs to others, and answers as the real one does.
-- A promise about a race, a lock or a transaction needs the real store.
+- The server starts inside the test process, so that a debugger and the coverage work. A fake answers as the real one does.
+- One command runs all, such as `make test`. A second one, such as `make test-unit`, runs what needs nothing from outside.
 
-What only helps to build is scratch and never in the commit. No test for what a type, a library or a mock guarantees.
+What only helps to build is scratch and never in the commit.
+
+## How much is normal
+
+`flow.py` prints at the end how large the tests are next to the product code. Large Go projects, measured by size in January 2027: Dex 0.5, Loki, Consul, SpiceDB and etcd 1.3, Prometheus 1.5, Kubernetes 1.8, OpenFGA 2.5. Above about 2, ask why: mostly one function for each case, and the same case at two levels. The number is a question and never a goal, because a goal is reached by deleting the wrong test.
 
 ## When a test is missing later
 

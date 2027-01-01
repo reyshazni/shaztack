@@ -12,7 +12,7 @@ PAGE = """## Input and output
 | doubles | 2 | 2 | 4 | "twice" |
 | keeps-zero | 0 | `0` | 0 | "zero stays" |
 
-Runner: tests/rate_test.sh
+Runner: integration: tests/rate_test.sh
 """
 RUNNER = """code=0
 check() { got=$(sh rate.sh "$2"); [ "$got" = "$3" ] || { echo "FAIL $1: $got"; code=1; }; }

@@ -69,6 +69,21 @@ def lines_taken_from(names, start, commit):
     return list(dict.fromkeys(name for _, gone, name in counts if gone not in ("0", "-")))
 
 
+def size_of_tests(commit):
+    """How many times larger the tests are than the product, without generated files. None without a product."""
+    tests = product = 0
+    for entry in entries("git", "ls-tree", "-r", "-l", "--full-tree", "-z", commit):
+        about, name = entry.split("\t", 1)
+        size = about.split()[-1]
+        if size == "-" or not is_code(name) or re.search(r"generated|\.gen\.|\.pb\.|(^|/)(vendor|node_modules)/", name):
+            continue
+        if is_test(name):
+            tests += int(size)
+        elif is_program(name):
+            product += int(size)
+    return tests / product if product else None
+
+
 def old_tests_changed(start, commit):
     """Also the ones that are gone."""
     names = entries("git", "diff", "--diff-filter=MD", "--no-renames", "--name-only", "-z", start, commit)

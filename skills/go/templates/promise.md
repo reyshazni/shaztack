@@ -14,5 +14,6 @@ One thing that a user, a caller or an operator can see. It is one row of the tab
 - Usually 3 to 12 rows. More is a sign of two tasks, or of logic with many cases, such as a parser or a permission rule. Then one row names the table or the data file with the cases.
 - A bug is one row, with the input that failed.
 - Ask for each row: which mistake does only this row show? No answer, no row.
+- Its type is unit, integration or end-to-end, and stands in the line `Runner:` below the table. [Tests](../playbooks/tests.md) says which one. Integration is the default.
 - The name is one word with dashes, because the test prints it when it fails.
 - A cell is free: a value, a sentence, or a link to a file with the whole answer.

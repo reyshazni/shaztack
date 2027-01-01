@@ -4,8 +4,8 @@
 usage: promises.py <task> <commit> '<test command>'
 
 The promises are the table under "## Input and output" in design.md: Promise, Input, Today, After, Words.
-A test prints the name of its promise when it fails. The line `Runner:` below the table names the test files.
-They are put on the commit where the task started. A promise that changes must fail there, and one where
+A test prints the name of its promise when it fails. The line `Runner:` below the table names the type and the
+test files. They are put on the commit where the task started. A promise that changes must fail there, and one where
 "Today" and "After" are the same must pass there. If the old code cannot run them, a planted fault must do it.
 Exit 0: the record is kept. Exit 1: the page or a test is wrong. Exit 2: nothing could be tried.
 """
@@ -23,6 +23,7 @@ from markdown import names_file, table, text_under, values
 
 COLUMNS = ("Promise", "Input", "Today", "After", "Words")
 PLACE = "Input and output"
+TYPES = ("unit", "integration", "end-to-end")
 
 
 def on_the_page(design):
@@ -43,8 +44,10 @@ def wrong_on_the_page(design):
     unclear = [name for name in names if not re.fullmatch(r"\w[\w-]*", name) or names.count(name) > 1]
     if unclear:
         wrong.append(f"for each promise an own name in one word, such as unknown-project, not: {', '.join(unclear)}")
-    if not values(text_under(design, PLACE), "Runner"):
-        wrong.append('below the table a line "Runner: <the test files that hold the promises, and the test function>"')
+    runners = values(text_under(design, PLACE), "Runner")
+    if not runners or not all(re.match(rf"`?({'|'.join(TYPES)})`?:", runner) for runner in runners):
+        types = ", ".join(TYPES)
+        wrong.append(f'below the table a line "Runner: <{types}>: <the test file and its function>" for each type')
     return wrong
 
 
