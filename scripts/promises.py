@@ -15,11 +15,10 @@ import re
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import faults
-import repo
-from markdown import names_file, table, text_under, values
+from notes.markdown import names_file, table, text_under, values
+from source import repo
 
 COLUMNS = ("Promise", "Input", "Today", "After", "Words")
 PLACE = "Input and output"
@@ -84,7 +83,7 @@ def failed_on_the_old_code(folder, start, commit):
 
 
 def main(task, commit, command):
-    folder = Path(repo.output("sh", Path(__file__).with_name("notes.sh"))) / task
+    folder = repo.notes_folder() / task
     design = faults.text_of(folder / "design.md")
     wrong = wrong_on_the_page(design)
     if wrong:

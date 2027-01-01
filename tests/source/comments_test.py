@@ -1,13 +1,9 @@
 """comments.py: which new comments are over the limit."""
 
 import os
-import sys
-import unittest
 
-from throwaway_repo import SCRIPTS, RepoTest
-
-sys.path.insert(0, str(SCRIPTS))
-import comments  # noqa: E402
+from source import comments
+from throwaway_repo import RepoTest
 
 STAYS = {
     "limit.py": "# " + "x" * 118,
@@ -48,7 +44,3 @@ class CommentsTest(RepoTest):
 
     def head(self):
         return self.sh("git rev-parse HEAD").stdout.strip()
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-import repo
+from source import repo
 
 LONGEST = 120
 HASH = (".py", ".sh", ".bash", ".rb", ".tf", ".yaml", ".yml", ".toml", ".ex", ".pl", ".r")

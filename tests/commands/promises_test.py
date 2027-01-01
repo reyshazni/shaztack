@@ -2,7 +2,6 @@
 
 import subprocess
 import sys
-import unittest
 
 from throwaway_repo import SCRIPTS, RepoTest
 
@@ -72,7 +71,3 @@ class PromisesTest(RepoTest):
     def try_promises(self, command=TESTS):
         done = subprocess.run([sys.executable, SCRIPTS / "promises.py", "task", "HEAD", command], cwd=self.repo, env=self.env, capture_output=True, text=True)
         return done.returncode, done.stdout + done.stderr
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -23,8 +23,8 @@ import sys
 import time
 from pathlib import Path
 
-import repo
-from markdown import values
+from notes.markdown import values
+from source import repo
 
 MINUTES = 10
 MOST = 20
@@ -93,7 +93,7 @@ def is_caught(folder, commit):
 
 
 def main(task, commit, command, slow=False):
-    folder = Path(repo.output("sh", Path(__file__).with_name("notes.sh"))) / task
+    folder = repo.notes_folder() / task
     commit = repo.output("git", "rev-parse", "--verify", f"{commit}^{{commit}}")
     if not patches(folder):
         raise ValueError(f"no fault in {folder / 'faults'}")

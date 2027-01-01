@@ -1,0 +1,14 @@
+target-version = "py39"
+line-length = 120
+src = ["scripts", "tests"]
+exclude = ["benchmark"]
+
+[lint]
+select = ["C901", "E", "F", "B", "SIM", "PL", "RET", "ARG", "UP", "I"]
+# They need a newer Python than 3.9.
+ignore = ["UP045", "UP007"]
+mccabe.max-complexity = 10
+
+[lint.per-file-ignores]
+# A note or a command in a test is easier to read in one line.
+"tests/**" = ["E501", "PL"]

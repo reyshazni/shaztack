@@ -1,13 +1,11 @@
 """faults.py: a fault counts only when the product is broken and the named test fails."""
 
+import shutil
 import subprocess
 import sys
-import unittest
 
-from throwaway_repo import SCRIPTS, RepoTest
-
-sys.path.insert(0, str(SCRIPTS))
 import faults
+from throwaway_repo import SCRIPTS, RepoTest
 
 TESTS = "sh tests/rate.sh"
 HEAD = 'Rule: "the rate is 2"\nTest: test_rate\n'
@@ -66,8 +64,9 @@ class FaultsTest(RepoTest):
             faults.refuse_a_slow_plan(one * 11, 60)
 
     def test_more_than_the_limit_is_refused(self):
-        for number in range(faults.MOST + 1):
-            self.fault(f"f{number}", "s/2/3/ rate.sh")
+        self.fault("one", "s/2/3/ rate.sh")
+        for number in range(faults.MOST):
+            shutil.copy(self.faults / "one.patch", self.faults / f"f{number}.patch")
         code, printed = self.try_faults()
         self.assertEqual((code, "21 faults are more than 20" in printed), (2, True))
 
@@ -104,7 +103,3 @@ class FaultsTest(RepoTest):
     def try_faults(self, command=TESTS):
         done = subprocess.run([sys.executable, SCRIPTS / "faults.py", "task", "HEAD", command], cwd=self.repo, env=self.env, capture_output=True, text=True)
         return done.returncode, done.stdout + done.stderr
-
-
-if __name__ == "__main__":
-    unittest.main()

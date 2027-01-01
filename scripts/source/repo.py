@@ -6,11 +6,22 @@ import re
 import subprocess
 import tempfile
 from contextlib import contextmanager
+from functools import cache
 from pathlib import Path
 
 
+def notes_folder():
+    """The folder .shaztack of the main checkout, also from a linked one. notes/folder.sh is the same for a shell."""
+    main = output("git", "worktree", "list", "--porcelain").split("\n", 1)[0][len("worktree ") :]
+    folder = Path(main) / ".shaztack"
+    folder.mkdir(exist_ok=True)
+    (folder / ".gitignore").write_text("*\n", encoding="utf-8")
+    return folder
+
+
 def last_commit():
-    return output("git", "rev-parse", "HEAD") if succeeds("git", "rev-parse", "--verify", "--quiet", "HEAD") else None
+    found = subprocess.run(["git", "rev-parse", "--verify", "--quiet", "HEAD"], stdout=subprocess.PIPE, check=False)
+    return found.stdout.decode().strip() or None
 
 
 def builds_on(commit, start):
@@ -25,6 +36,7 @@ def has_code():
     return any(is_code(name) for name in entries("git", "ls-files", "-z", ":/"))
 
 
+@cache
 def names_of(commit):
     return entries("git", "ls-tree", "-r", "--full-tree", "--name-only", "-z", commit)
 
@@ -42,9 +54,16 @@ def is_test(name):
     return is_code(name) and bool(re.search(r"(^|[/_.-])(tf)?(tests?|specs?)([/_.-]|$)|Tests?\.\w+$", name))
 
 
+@cache
+def states(start, commit):
+    """Each file that differs, with the letter of git for it, such as A, M or D."""
+    parts = between(start, commit, "--name-status")
+    return dict(zip(parts[1::2], parts[::2]))
+
+
 def changed(start, commit):
     """The files that differ and still exist."""
-    return entries("git", "diff", "--diff-filter=d", "--no-renames", "--name-only", "-z", start or empty_tree(), commit)
+    return [name for name, state in states(start, commit).items() if state != "D"]
 
 
 @contextmanager
@@ -86,13 +105,13 @@ def size_of_tests(commit):
 
 def old_tests_changed(start, commit):
     """Also the ones that are gone."""
-    names = entries("git", "diff", "--diff-filter=MD", "--no-renames", "--name-only", "-z", start, commit)
+    names = [name for name, state in states(start, commit).items() if state in ("M", "D")]
     return [name for name in names if is_test(name)]
 
 
 def touched(start, commit):
     """Also the files that are gone."""
-    return entries("git", "diff", "--no-renames", "--name-only", "-z", start, commit)
+    return list(states(start, commit))
 
 
 def tests_with(word, commit):
@@ -106,15 +125,14 @@ def tests_with(word, commit):
 
 def edited_by_hand(start, commit):
     """The files of the product that existed and changed. New files and generated ones are no spread."""
-    start = start or empty_tree()
-    names = entries("git", "diff", "--diff-filter=M", "--no-renames", "--name-only", "-z", start, commit)
+    names = [name for name, state in states(start, commit).items() if state == "M"]
     return [name for name in names if is_code(name) and not is_test(name) and not is_generated(commit, name)]
 
 
 def changes_of_tables(start, commit):
     """The files of the product that change tables or indexes: a migration, a schema, or SQL inside the code."""
     sql = "(CREATE|create|ALTER|alter|DROP|drop) ((UNIQUE|unique) )?(TABLE|table|INDEX|index)"
-    with_sql = entries("git", "diff", "--no-renames", "--name-only", "-z", f"-G{sql}", start or empty_tree(), commit)
+    with_sql = between(start, commit, "--name-only", f"-G{sql}")
     folders = r"(^|/)(migrations?|migrate|alembic)/|(^|/)schema\.(rb|sql)$|\.prisma$"
     named = [name for name in changed(start, commit) if re.search(folders, name)]
     return [name for name in dict.fromkeys([*named, *with_sql]) if is_code(name) and not is_test(name)]
@@ -160,21 +178,24 @@ def is_generated(commit, name):
 
 def new_product_lines(start, commit):
     """Without tests. A binary file has no lines."""
-    counts = entries("git", "diff", "--no-renames", "--numstat", "-z", start or empty_tree(), commit)
+    counts = between(start, commit, "--numstat")
     added = [entry.split("\t", 2) for entry in counts]
     return sum(int(lines) for lines, _, name in added if lines != "-" and is_code(name) and not is_test(name))
 
 
+@cache
 def empty_tree():
     return output("git", "hash-object", "-t", "tree", "/dev/null")
 
 
+@cache
 def names_in(patch, top):
     """The files that a patch changes, from the top folder of a checkout."""
     names = [line.split("\t")[-1] for line in entries("git", "-C", top, "apply", "--numstat", "-z", patch)]
     return [name for name in names if name]
 
 
+@cache
 def uncommitted():
     """One line for each file: "<state> <path>". The state of a tracked file changes with its content.
 
@@ -199,6 +220,12 @@ def fingerprint(path):
 
 def entries(*command):
     return [entry for entry in output(*command).split("\0") if entry]
+
+
+@cache
+def between(start, commit, *options):
+    """What `git diff` says about two commits. That never changes, and several steps ask for the same."""
+    return tuple(entries("git", "diff", "--no-renames", *options, "-z", start or empty_tree(), commit))
 
 
 def succeeds(*command):

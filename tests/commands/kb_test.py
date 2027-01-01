@@ -2,7 +2,6 @@
 
 import subprocess
 import tempfile
-import unittest
 
 from throwaway_repo import SCRIPTS, RepoTest
 
@@ -56,7 +55,3 @@ class KbTest(RepoTest):
 
     def kb(self, *args):
         return subprocess.run(["sh", SCRIPTS / "kb.sh", *args], cwd=self.repo, env=self.env, capture_output=True, text=True)
-
-
-if __name__ == "__main__":
-    unittest.main()

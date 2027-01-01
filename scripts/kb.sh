@@ -11,12 +11,13 @@ find_kb() {
   while [ "$dir" != / ]; do
     [ -f "$dir/keel.yaml" ] && kb=$dir && return
     # `keel workspace` writes this file in the folder that holds the KB and the repos. A KB nearby without it is not ours.
-    if grep -qs 'keel search' "$dir/.claude/settings.json"; then
+    if [ -f "$dir/.claude/settings.json" ] && grep -qs 'keel search' "$dir/.claude/settings.json"; then
       set -- "$dir"/*/keel.yaml
       [ $# -eq 1 ] || none "Several knowledge bases in $dir. Ask the user which one, then: git config shaztack.kb <folder>"
-      [ -f "$1" ] && kb=$(dirname "$1") && return
+      [ -f "$1" ] && kb=${1%/*} && return
     fi
-    dir=$(dirname "$dir")
+    dir=${dir%/*}
+    dir=${dir:-/}
   done
   none "No knowledge base around this repo."
 }

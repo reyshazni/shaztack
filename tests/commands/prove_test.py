@@ -1,6 +1,5 @@
 """prove.sh: only a check in a clean copy of the commit is a proof."""
 
-import unittest
 
 from throwaway_repo import RepoTest
 
@@ -37,7 +36,3 @@ class ProveTest(RepoTest):
         self.prove("HEAD", "touch new.txt; false")
         self.assertEqual(self.sh("git worktree list").stdout.count("\n"), 1)
         self.assertEqual(self.sh("git status --porcelain").stdout, "")
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,12 +1,33 @@
 """A repo that lives for one test, with a fake keel around it."""
 
+import atexit
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
+from functools import cache
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+
+
+ENV = os.environ | {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+@cache
+def first_repo():
+    """Made once in each process and then copied, because each call of git costs time."""
+    repo = Path(tempfile.mkdtemp()) / "repo"
+    atexit.register(shutil.rmtree, repo.parent, ignore_errors=True)
+    start = (
+        "git init -q -b main . && git config user.name dev && git config user.email dev@example.com"
+        " && git config gc.auto 0 && git config maintenance.auto false"
+        " && echo good > good.txt && git add -A && git commit -qm 'change good.txt'"
+    )
+    repo.mkdir()
+    subprocess.run(start, shell=True, cwd=repo, env=ENV, check=True)
+    return repo
 
 
 class RepoTest(unittest.TestCase):
@@ -14,10 +35,8 @@ class RepoTest(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.repo = Path(temp.name).resolve() / "repo"
-        self.repo.mkdir()
-        self.env = os.environ | {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
-        self.sh("git init -q -b main && git config user.name dev && git config user.email dev@example.com")
-        self.commit("good.txt", "good")
+        self.env = dict(ENV)
+        shutil.copytree(first_repo(), self.repo)
 
     def prove(self, commit, check):
         done = subprocess.run(["sh", SCRIPTS / "prove.sh", commit, check], cwd=self.repo, env=self.env, capture_output=True, text=True)

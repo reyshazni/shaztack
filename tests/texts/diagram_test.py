@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parent.parent / "skills/diagram"
+SKILL = Path(__file__).resolve().parents[2] / "skills/diagram"
 
 
 class DiagramTest(unittest.TestCase):
@@ -33,7 +33,3 @@ class DiagramTest(unittest.TestCase):
     def check(self, text):
         done = subprocess.run([sys.executable, SKILL / "check.py"], input=text, capture_output=True, encoding="utf-8")
         return done.returncode, done.stdout
-
-
-if __name__ == "__main__":
-    unittest.main()

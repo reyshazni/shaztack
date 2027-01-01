@@ -8,7 +8,7 @@ copy=$(mktemp -d) || exit 2
 trap 'git worktree remove --force "$copy/tree" 2> /dev/null; rm -rf "$copy"' EXIT
 trap 'exit 130' INT TERM HUP
 git -c core.hooksPath=/dev/null worktree add -q --detach "$copy/tree" "$commit" || exit 2
-notes=$(sh "$(dirname "$0")/notes.sh") && mkdir -p "$notes/proof" || exit 2
+notes=$(sh "$(dirname "$0")/notes/folder.sh") && mkdir -p "$notes/proof" || exit 2
 proof=$notes/proof/$commit
 # Taken back before the run, so that a check that passed once and fails now is no proof.
 if [ -f "$proof" ]; then

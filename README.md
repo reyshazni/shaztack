@@ -55,6 +55,21 @@ You need Claude Code, `git` and `python3` 3.9 or newer. In Claude Code:
 /shaztack:go <your ticket>
 ```
 
+## Change shaztack
+
+```text
+skills/        what the agents read
+agents/        the workers, each with one job
+scripts/       what the agents run: flow.py, faults.py, promises.py, prove.sh, kb.sh
+  steps/       one file for each step: what it needs, and the rules that it prints
+  notes/       reads the files of a task
+  source/      reads git and the code
+tests/         the same folders again, and texts/ for the links and names in the skills
+benchmark/     compares plain Claude Code, rpi and shaztack
+```
+
+`make check` runs the linter and all tests in about a minute. It needs [uv](https://docs.astral.sh/uv/). `python3 tests/run.py <word>` runs only some tests.
+
 ## Good to know
 
 - **You decide.** It stops before a new design and before anything that is hard to undo. It does not push, open a pull request or change infrastructure on its own.
