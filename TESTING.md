@@ -16,6 +16,17 @@
 
 Each test runs the real script in a repo that lives for that test. `FlowCase` in `tests/flow_case.py` makes a finished task, and the test takes one thing away.
 
+## One whole case
+```python
+class ReviewTest(FlowCase):
+    def test_a_finding_needs_an_end(self):
+        self.finish("feature")                                         # a finished task, each step done
+        self.note("review", NOTES["review"] + "\nFinding: too slow")   # the one thing that is wrong
+        self.assertEqual(self.flow(), "clean and review")              # the step that is open now
+```
+- `NOTES` in `tests/flow_case.py` has the text of each note. `self.commit(name, text)` commits a file.
+- `self.flow()` gives the name of the open step, or `READY`. For the sentence that it prints, use `self.run_flow().stdout`.
+
 ## What stands in for others
 | System | File | Compared with the real one by |
 |---|---|---|

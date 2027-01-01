@@ -7,6 +7,7 @@ from notes.state import read
 from source import comments
 from steps.data import data_as_built
 from steps.task import SKILLS, Step, headings, in_note, short
+from steps.testing import a_new_testing_page_was_tried
 
 
 def review_of_the_last_commit(text, task):
@@ -62,6 +63,7 @@ REVIEW = Step(
             data_as_built,
             review_of_the_last_commit,
             each_finding_has_an_end,
+            a_new_testing_page_was_tried,
         ),
         a_reason_for_each_comment,
     ),

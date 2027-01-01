@@ -18,6 +18,8 @@ Each row of the table on the page is one [promise](../templates/promise.md). The
 - **Never a second way,** also if it would be nicer: no other runner, no other library for tests, no own fake for a system that has one. `flow.py` refuses a new test file or fake that the page does not name.
 - **If no way fits,** it is a decision of the user and not of the agent: `New way of testing: <what, and why no existing one works>` on the page, and a new row in `TESTING.md` in the same commit.
 - **Without the page,** the task writes it first, from the best way that the project has today. If there are several, name them, advise one, and the user picks.
+- **Try a new page.** A new agent reads only this page and writes three cases: one that works, one that is refused, and one that it picks. It may not read the runner. Correct what it had to guess, and write in `review.md`: `Tried: TESTING.md: <what it wrote, what it got wrong>`.
+- **Keep the page true.** A task that moves or deletes what the page names changes the page in the same commit. A clearer sentence needs no decision of the user. A new place, or a rule that goes away, does.
 
 ## Which type
 

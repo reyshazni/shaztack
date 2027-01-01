@@ -7,7 +7,7 @@ from notes.markdown import names_file, text_under, values
 from notes.state import needed_checks, not_ours, proofs, read
 from source import comments, repo
 from steps.task import SKILLS, Step, short
-from steps.testing import one_way_of_testing
+from steps.testing import one_way_of_testing, the_testing_page_is_true
 
 # More edited files than this need a reason for each.
 MANY_FILES = 5
@@ -115,6 +115,7 @@ BUILD = Step(
         everything_committed,
         a_reason_for_each_edited_file,
         one_way_of_testing,
+        the_testing_page_is_true,
         short_comments,
         proof_of_the_last_commit,
     ),
