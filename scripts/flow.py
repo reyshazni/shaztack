@@ -21,7 +21,7 @@ import comments
 import faults
 import promises
 import repo
-from markdown import has_text_under, in_backticks, names_file, text_under, values
+from markdown import has_text_under, in_backticks, names_file, other_headings, table, text_under, values
 
 SCRIPTS = Path(__file__).resolve().parent
 SKILLS = SCRIPTS.parent / "skills"
@@ -29,7 +29,7 @@ SKILLS = SCRIPTS.parent / "skills"
 MANY_FILES = 5
 # From trace.md: what the user must know before they judge the design.
 UNDERSTOOD = ("Path today", "Why it is so", "Who else uses it", "Not known")
-# The same in architect/page.md.
+# The same in go/templates/task.md.
 PAGE = (
     "Input and output",
     "Files",
@@ -40,6 +40,11 @@ PAGE = (
     "Not chosen",
     "Does not fit here",
 )
+# The user approves these parts too if they are there. The last two are for the build.
+MORE_PARTS = ("Data", "Look", "Later changes", "Changes in the build")
+# The same in go/templates/project.md.
+PLAN = ("Goal", "Today", "Done when", "Tasks", "Not in it", "Does not fit here")
+TASKS = ("Task", "Kind", "Reason to change", "You get", "Undo", "Needs")
 
 
 class Task(NamedTuple):
@@ -93,7 +98,23 @@ def the_approved_page(text, task):
     """The user approves what they saw. An old yes does not count for a page that changed."""
     if not all(has_text_under(text, name) for name in PAGE):
         return ["then the yes of the user"]
-    page = page_in(text, read(task.folder / "trace.md"))
+    return yes_for(page_in(text, read(task.folder / "trace.md")), text, task)
+
+
+def the_approved_plan(text, task):
+    if not all(has_text_under(text, name) for name in PLAN):
+        return ["then the yes of the user"]
+    plan = without_the_yes(text)
+    parts = [*PLAN, *other_headings(plan, *PLAN)]
+    return yes_for("\n\n".join(f"## {name}\n{text_under(plan, name)}" for name in parts), text, task)
+
+
+def without_the_yes(text):
+    """The yes stands below the last heading, and must not change the version that it approves."""
+    return re.sub(r"(?m)^\W*(Approved|Page)\**:.*\n?", "", text).rstrip()
+
+
+def yes_for(page, text, task):
     version = version_of(page)
     missing = words_of_the_user("Approved")(text, task)
     if not missing and version in [value.strip("` ") for value in values(text, "Page")]:
@@ -107,7 +128,9 @@ def the_approved_page(text, task):
 
 def page_in(design, trace):
     """Stored data comes near the top, because the rest follows from it. The look is only for a user interface."""
-    parts = [name for name in (PAGE[0], "Data", *PAGE[1:], "Look") if name in PAGE or has_text_under(design, name)]
+    design = without_the_yes(design)
+    known = [name for name in (PAGE[0], "Data", *PAGE[1:], "Look") if name in PAGE or has_text_under(design, name)]
+    parts = [*known, *other_headings(design, *PAGE, *MORE_PARTS)]
     return "\n\n".join(
         f"## {name}\n{text_under(note, name)}"
         for note, names in ((trace, UNDERSTOOD), (design, parts))
@@ -117,6 +140,66 @@ def page_in(design, trace):
 
 def version_of(page):
     return hashlib.sha256(page.encode()).hexdigest()[:8]
+
+
+def one_reason(text, _):
+    """Two reasons are two merge requests, and the user decides that before the work."""
+    files = text_under(text, "Files")
+    reasons = values(files, "Reason")
+    if not reasons:
+        return ['under "## Files" a line "Reason: <the one reason why these files change>"']
+    if len(reasons) == 1 or values(files, "Together"):
+        return []
+    return [
+        f'one reason for this task, because {len(reasons)} are a project: flow.py <project> project, with this task in '
+        'its plan. If one cannot ship without the other, under "## Files" a line "Together: <why>"'
+    ]
+
+
+def tasks_of_the_plan(text, _):
+    rows = table(text_under(text, "Tasks"), *TASKS)
+    names = [row["Task"].strip("` ") for row in rows]
+    wrong = [] if rows else [f'under "## Tasks" the table | {" | ".join(TASKS)} |']
+    for number, row in enumerate(rows):
+        needs = [] if row["Needs"].lower().strip("` ") in ("none", "-") else re.findall(r"[\w.-]+", row["Needs"])
+        if not re.fullmatch(r"[A-Za-z0-9][\w.-]*", names[number]) or names.count(names[number]) > 1:
+            wrong.append(f'an own short name without spaces, not "{names[number]}"')
+        if row["Kind"].strip("` ") not in TASK_KINDS:
+            wrong.append(f"a kind for {names[number]}: {', '.join(TASK_KINDS)}")
+        if not all(row[column] for column in TASKS):
+            wrong.append(f"each cell of {names[number]}")
+        if not set(needs) <= set(names[:number]):
+            wrong.append(f"what {names[number]} needs, as names of tasks above it, or none")
+    return wrong
+
+
+def states_of_the_tasks(task):
+    """Name, kind, what it needs, and its state. The folders of the tasks are the truth, not the plan."""
+    plan = read(task.folder / "project.md")
+    dropped = [value.partition(":")[0].strip("` ") for value in values(plan, "Dropped")]
+    states = []
+    for row in table(text_under(plan, "Tasks"), *TASKS):
+        name = row["Task"].strip("` ")
+        folder = task.folder.parent / name
+        ready = read(folder / "ready").strip()
+        if name in dropped:
+            state = "dropped"
+        elif not (folder / "kind").exists():
+            state = "new"
+        else:
+            state = f"READY at {ready[:8]}" if ready else "open"
+        states.append((name, row["Kind"].strip("` "), state))
+    return states
+
+
+def each_task_is_ready(task):
+    states = states_of_the_tasks(task)
+    left = [(name, kind) for name, kind, state in states if state in ("new", "open")]
+    if not left:
+        return []
+    name, kind = left[0]
+    done = ", ".join(f"{name} {state}" for name, _, state in states)
+    return [f"{len(left)} of {len(states)} tasks ({done}). Next: flow.py {name} {kind}"]
 
 
 def structure_first(text, _):
@@ -488,10 +571,16 @@ def clear(*more):
     return Step("settle what is unclear", (in_note("unclear.md", two_meanings, *more),), ("clarify/SKILL.md",))
 
 
+PLANNED = Step(
+    "make the plan",
+    (in_note("project.md", headings(*PLAN), tasks_of_the_plan, the_approved_plan),),
+    ("go/playbooks/project.md", "go/templates/project.md", "go/playbooks/levels.md"),
+)
+WORK = Step("finish each task of the plan", (each_task_is_ready,), ("go/playbooks/project.md",))
 BUILD = Step(
     "build and prove",
     (new_commit, everything_committed, a_reason_for_each_edited_file, short_comments, proof_of_the_last_commit),
-    ("go/playbooks/build.md",),
+    ("go/playbooks/build.md", "go/templates/slice.md"),
 )
 
 
@@ -536,6 +625,7 @@ def shape(playbook):
                 line("Door", "one-way or two-way, and why"),
                 line("Data", f"none, two-way or one-way, as {SKILLS / 'data-design/SKILL.md'} says"),
                 promises_on_the_page,
+                one_reason,
                 structure_first,
                 data_design,
                 the_reason_for_a_new_project,
@@ -546,7 +636,8 @@ def shape(playbook):
         (
             "go/playbooks/libraries.md",
             "architect/SKILL.md",
-            "architect/page.md",
+            "go/templates/task.md",
+            "go/templates/promise.md",
             "go/playbooks/tests.md",
             f"go/playbooks/{playbook}",
             "go/playbooks/checks.md",
@@ -571,17 +662,19 @@ def with_a_shape(playbook, *trial):
 
 
 KINDS = {
+    "project": (clear(headings("Second reader")), PLANNED, WORK),
     "feature": with_a_shape("feature.md", trial_of_a_later_change),
     "bug": with_a_shape("bug-fix.md"),
     "refactoring": with_a_shape("refactoring.md", trial_of_a_later_change),
     "small": (
-        know(),
+        know(rules=("go/templates/task-small.md",)),
         clear(),
         BUILD._replace(evidence=(no_tables, *BUILD.evidence)),
         break_it(faults_caught, no_idle_tests, a_reason_for_each_comment),
         TEXT,
     ),
 }
+TASK_KINDS = tuple(kind for kind in KINDS if kind != "project")
 
 
 def main():
@@ -605,9 +698,14 @@ def print_next_step(task):
     for number, step in enumerate(steps, 1):
         missing = [item for evidence in step.evidence for item in evidence(task)]
         if missing:
+            (task.folder / "ready").unlink(missing_ok=True)
             print(f"OPEN: {number} of {len(steps)}, {step.name}. Missing {'; '.join(missing)}")
             print_rules(step, task)
             return 1
+    if task.kind == "project":
+        print_finished_project(task)
+        return 0
+    write(task.folder / "ready", f"{task.commit}\n")
     print_ready(task)
     return 0
 
@@ -624,9 +722,18 @@ FOR_THE_USER = (
     ("design.md", "No data change", "Tell the user: files that look like a change of tables are none"),
     ("design.md", "No twin", "Tell the user: no later change was tried"),
     ("design.md", "Also touched", "Tell the user: a later change also needs an edit in"),
+    ("design.md", "Together", "Tell the user: this task has more than one reason to change"),
     ("spread.md", "Together", "Tell the user: this has more than one reason to change, in one review"),
     ("../found.md", "Found", "Tell the user: a problem outside this task is open in found.md"),
 )
+
+
+def print_finished_project(task):
+    plan = read(task.folder / "project.md")
+    print(f"READY {task.folder.name}: {', '.join(f'{name} {state}' for name, _, state in states_of_the_tasks(task))}")
+    for value in values(plan, "Dropped"):
+        print(f"Tell the user: a task of the plan was dropped: {value}")
+    print(f"Show the user the proof for each part of the plan:\n{text_under(plan, 'Done when')}")
 
 
 def print_ready(task):
@@ -665,7 +772,7 @@ def open_task(folder, kind):
     if not state.exists():
         if not kind:
             raise ValueError(f"this task is new, so name its kind: {', '.join(KINDS)}")
-        if SHAPE not in names_of_steps(kind) and not repo.has_code():
+        if kind == "small" and not repo.has_code():
             raise ValueError(
                 f"a project without code has no {kind} change: its first code gives the shape. Use feature"
             )

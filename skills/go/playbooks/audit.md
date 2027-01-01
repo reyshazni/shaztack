@@ -12,4 +12,4 @@ Finds what makes a whole repo or a large area hard to change, and puts it in ord
 
 A repair that changes a public name, an error, a stored field or a metric is no refactoring. List it apart, with everyone who uses it.
 
-Write it to `.shaztack/<task>/audit.md`. Show the user the numbers for each group, the first five, and one recommendation where to start. Each finding that they choose becomes its own task of the kind `refactoring`, and its own pull request. Never join findings because they are in the same area or go out in one deploy. First comes what makes the later ones smaller: one owner for a rule before the changes of that rule.
+Write it to `.shaztack/<task>/audit.md`. Show the user the numbers for each group, the first five, and one recommendation where to start. The findings that they choose become the tasks of a [project](project.md), each with its own pull request. Never join findings because they are in the same area or go out in one deploy. First comes what makes the later ones smaller: one owner for a rule before the changes of that rule.

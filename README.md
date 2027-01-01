@@ -38,9 +38,10 @@ flowchart LR
 | You give | You get |
 |---|---|
 | A ticket | A design to approve, then a reviewed branch and the text of the pull request |
+| Something with more than one reason to change | A plan to approve, then one pull request for each reason |
 | A bug | A proven cause, and a repair |
 | A screen to build or fix, with `/shaztack:frontend` | The change, looked at in a real browser on several screen sizes |
-| An idea or a PRD | Research and a technical design, then the build |
+| An idea or a PRD | Research, a technical design and a plan, then its tasks one after the other |
 | A big decision, with `/shaztack:rfc` | One page with the options, their price and what is still disputed |
 | An alert or a support ticket | A report with the cause and its evidence |
 

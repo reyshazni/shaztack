@@ -18,10 +18,25 @@ PROMISES = """| Promise | Input | Today | After | Words |
 | is-built | `make` | nothing | a file | "build it" |
 
 Runner: `test_promises` in app_test.py"""
+PLAN = """## Goal
+x
+## Today
+x
+## Done when
+it runs
+## Tasks
+| Task | Kind | Reason to change | You get | Undo | Needs |
+|---|---|---|---|---|---|
+| task | small | the build | it builds | easy | none |
+| second | bug | the speed | it is fast | easy | task |
+## Not in it
+x
+## Does not fit here
+nothing"""
 NOTES = {
     "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Why it is so\ncommit 1a2b\n## Who else uses it\nnobody\nSafe because: nobody calls it\nProven: `rg parser` finds one place\nOther repos: not searched, no API\n## Not known\nnothing, ran it\n## Forecast\nbuilt.txt",
     "unclear": "None: the request has one sentence\n## Second reader\nfound nothing in the one sentence",
-    "design": "".join(f"## {name}\nx\n" for name in flow.PAGE).replace("## Files\nx", "## Files\nRule: it is built\nPlaces: built.txt").replace("## Input and output\nx", f"## Input and output\n{PROMISES}") + f"## Later changes\none more kind: `twin.py`\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nPage: VERSION\nDoor: two-way, one file\nData: none",
+    "design": "".join(f"## {name}\nx\n" for name in flow.PAGE).replace("## Files\nx", "## Files\nReason: it is built\nRule: it is built\nPlaces: built.txt").replace("## Input and output\nx", f"## Input and output\n{PROMISES}") + f"## Later changes\none more kind: `twin.py`\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nPage: VERSION\nDoor: two-way, one file\nData: none",
     "review": "Commit: HEAD\n## Cleaning\nx\n## Tried in the app\nTried: cart: the sum is right\nCompared: the examples: none\n## Request sentence by sentence\nx\n## Refused input\nx\n## Findings\nNone: read the diff",
     "pr": "Why",
 }
@@ -476,6 +491,82 @@ class FlowTest(RepoTest):
         self.assertIn("that changes the product", self.run_flow().stdout)
         self.note("design", NOTES["design"] + "\nNo twin: it is one text")
         self.assertIn("Tell the user: no later change was tried: it is one text", self.run_flow().stdout)
+
+    def test_a_task_has_one_reason_to_change(self):
+        self.finish("feature")
+        self.note("design", NOTES["design"].replace("Reason: it is built\n", ""))
+        self.assertIn('a line "Reason:', self.run_flow().stdout)
+        two = NOTES["design"].replace("Reason: it is built\n", "Reason: it is built\nReason: it is faster\n")
+        self.note("design", two)
+        self.assertIn("because 2 are a project: flow.py <project> project", self.run_flow().stdout)
+        self.note("design", two.replace("Rule:", "Together: the build writes what the other reads\nRule:"))
+        self.assertIn("more than one reason to change: the build writes", self.run_flow().stdout)
+
+    def test_a_heading_of_the_writer_is_on_the_page(self):
+        self.finish("feature")
+        self.note("design", NOTES["design"] + "\n## Money\nit costs 3 a month\n## Changes in the build\na name")
+        page = flow.page_in((self.notes / "design.md").read_text(), self.trace())
+        self.assertEqual(flow.page_in(f"{NOTES['design']}\n## Money\nit costs 3 a month\nApproved: \"yes\"\nPage: 1", self.trace()), page)
+        self.assertTrue(page.endswith("## Money\nit costs 3 a month"), page[-80:])
+        self.assertEqual(self.flow(), "READY")
+
+    def test_a_project_goes_from_the_plan_to_its_tasks(self):
+        folder = self.repo / ".shaztack/big"
+        self.assertEqual(self.flow_of("big", "project"), "settle what is unclear")
+        (folder / "unclear.md").write_text(NOTES["unclear"])
+        self.assertEqual(self.flow_of("big"), "make the plan")
+        self.write_plan(folder, PLAN)
+        self.assertEqual(self.flow_of("big"), "finish each task of the plan")
+        self.assertIn("2 of 2 tasks (task new, second new). Next: flow.py task small", self.printed)
+        self.run_flow("small")
+        self.small_change()
+        self.assertEqual(self.flow(), "READY")
+        self.flow_of("big")
+        self.assertRegex(self.printed, r"1 of 2 tasks \(task READY at \w{8}, second new\)\. Next: flow\.py second bug")
+        self.commit("later.txt", "more")
+        self.assertEqual(self.flow(), "build and prove")
+        self.flow_of("big")
+        self.assertIn("task open", self.printed)
+        self.write_plan(folder, PLAN.replace("## Not", "Dropped: second: nobody needs it\n## Not").replace("| task |", "| `task` |"))
+        self.prove("HEAD", CHECK)
+        self.break_it()
+        self.assertEqual(self.flow(), "READY")
+        self.assertEqual(self.flow_of("big"), "READY")
+        self.assertIn("a task of the plan was dropped: second: nobody needs it", self.printed)
+
+    def test_the_plan_is_complete_and_approved(self):
+        folder = self.repo / ".shaztack/big"
+        self.run_flow_of("big", "project")
+        (folder / "unclear.md").write_text(NOTES["unclear"])
+        for change, missing in (
+            (("| bug |", "| project |"), "a kind for second"),
+            (("| second |", "| the second |"), 'not "the second"'),
+            (("| task | small", "| second | small"), "an own short name"),
+            (("| none |", "| second |"), "what task needs, as names of tasks above it"),
+            (("| it builds |", "| |"), "each cell of task"),
+            (("## Not in it\nx", ""), '"## Not in it"'),
+        ):
+            with self.subTest(missing):
+                self.write_plan(folder, PLAN.replace(*change))
+                self.assertEqual(self.flow_of("big"), "make the plan")
+                self.assertIn(missing, self.printed)
+        self.write_plan(folder, PLAN)
+        (folder / "project.md").write_text((folder / "project.md").read_text().replace("it builds", "it flies"))
+        self.assertEqual(self.flow_of("big"), "make the plan", "the user approved another plan")
+        self.assertIn("----- page", self.printed)
+
+    def write_plan(self, folder, text):
+        (folder / "project.md").write_text(text)
+        version = re.search(r"----- page (\w+)", self.run_flow_of("big").stdout)
+        (folder / "project.md").write_text(f"{text}\nApproved: \"yes\"\nPage: {version[1] if version else 'none'}\n")
+
+    def flow_of(self, name, *kind):
+        self.printed = self.run_flow_of(name, *kind).stdout
+        return re.match(r"READY|OPEN: . of ., (.*?)\.", self.printed)[1] or "READY"
+
+    def run_flow_of(self, name, *kind):
+        command = [sys.executable, SCRIPTS / "flow.py", name, *kind]
+        return subprocess.run(command, cwd=self.repo, env=self.env, capture_output=True, text=True)
 
     def test_a_rule_in_several_places_gets_one_owner_first(self):
         self.finish("bug")

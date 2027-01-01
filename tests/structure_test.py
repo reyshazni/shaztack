@@ -48,8 +48,18 @@ class StructureTest(unittest.TestCase):
         self.assertLess(len((ROOT / "skills/go/SKILL.md").read_text().split()), 800)
 
     def test_the_template_of_the_page_has_the_headings_that_the_script_reads(self):
-        template = (ROOT / "skills/architect/page.md").read_text()
+        template = (ROOT / "skills/go/templates/task.md").read_text()
         self.assertEqual(re.findall("^## (.*)", template, re.MULTILINE), list(flow.PAGE))
+
+    def test_the_template_of_the_plan_has_the_headings_that_the_script_reads(self):
+        template = (ROOT / "skills/go/templates/project.md").read_text()
+        self.assertEqual(re.findall("^## (.*)", template, re.MULTILINE), list(flow.PLAN))
+        self.assertIn(f"| {' | '.join(flow.TASKS)} |", template)
+
+    def test_each_template_stands_in_the_list_of_levels(self):
+        levels = (ROOT / "skills/go/playbooks/levels.md").read_text()
+        missing = [path.name for path in ROOT.glob("skills/go/templates/*.md") if path.name not in levels]
+        self.assertEqual(missing, [])
 
     def test_the_source_of_each_part_is_named(self):
         sources = (ROOT / "SOURCES.md").read_text()

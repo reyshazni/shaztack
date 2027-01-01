@@ -8,16 +8,7 @@ A failing test proves that a change did something. It does not prove that the te
 | The `tester` | Turns the promises into tests, and sees them fail on the old code | See or write the new code |
 | The `worker` | Makes them pass, and deletes its own helper tests | Change them |
 
-## Promises
-
-Each row of the table on the page is what a user, a caller or an operator can see: the input, what happens today, what happens after, and the words of the request.
-
-- Take the results from the request, never from a run of the new code. If the request does not say it, ask.
-- Put first where a wrong result looks right: an old, swapped or default value, a wrong order, a limit that is off by one. At least one row refuses something, and one good input stands next to it.
-- "Today" and "After" are the same when something must stay. A refactoring has only such rows.
-- Usually 3 to 12 rows. More is a sign of two tasks, or of logic with many cases, such as a parser or a permission rule. Then one row names the table or the data file with the cases.
-- A bug is one row, with the input that failed.
-- Ask for each row: which mistake does only this row show? No answer, no row.
+Each row of the table on the page is one [promise](../templates/promise.md). The template says how to write one.
 
 ## Where they run
 

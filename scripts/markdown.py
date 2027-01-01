@@ -16,6 +16,13 @@ def text_under(text, name):
     return "\n".join(line for line, _ in _under(text, name)).strip()
 
 
+def other_headings(text, *known):
+    """What the writer added to the template, in order."""
+    found = [re.match(r"##\s+(.*\w.*)", line) for line, code in _lines(text) if not code]
+    names = [heading[1].strip() for heading in found if heading]
+    return [name for name in names if not any(re.match(rf"[\W\d]*{re.escape(one)}\b", name, re.I) for one in known)]
+
+
 def _under(text, name):
     """The lines below each heading that starts with this name, also under its subheadings. The title does not count."""
     inside = 0

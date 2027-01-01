@@ -60,7 +60,7 @@ Only for one-way. The judge of the arena gets the facts, both designs and the re
 
 ## 5. The user decides
 
-Add `## Data` to `design.md`. `flow.py` puts it on [the page](../architect/page.md) right after the input and output, because the rest follows from it. The drawing comes first, made and checked with `diagram`:
+Add `## Data` to `design.md`. `flow.py` puts it on [the page](../go/templates/task.md) right after the input and output, because the rest follows from it. The drawing comes first, made and checked with `diagram`:
 
 ```
 ┌────────────────────────┐        ┌────────────────────────────┐
