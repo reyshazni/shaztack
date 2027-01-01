@@ -47,7 +47,8 @@ What people often put in the wrong place:
 - One table with one small runner for each entry. A case is a row: name, input, result. If a case needs a loop, a condition or a field of its own, it is a normal test. Use the table of the language, no own format and no new library for it.
 - Outside the code that it tests, such as `package x_test` in Go, so that a move inside changes no test and old tests run on new code. The file uses no helper of the tests inside.
 - The server starts inside the test process, so that a debugger and the coverage work.
-- One command runs all, such as `make test`. A person, an agent and CI use the same one. It works on a fresh clone, and starts by itself what it needs. A second one, such as `make test-unit`, runs what needs nothing from outside.
+- The commands have the names that people of this language expect. In Go that is `make test` for the unit tests, `make test-integration`, and `make test-all` for both, with `PKG=` and `RUN=` for one package or one test. An existing project keeps its good names.
+- A person, an agent and CI use the same commands. They work on a fresh clone, and start by themselves what they need. If something is missing they fail, and never skip. The check before a merge runs all.
 - While you work, run only the test of your change. Run all once at the end, and print only what fails.
 - Never retry until it is green, never put logic for tests only into the CI file, and never pipe the output so that the exit code gets lost.
 
