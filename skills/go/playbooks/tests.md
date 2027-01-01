@@ -47,6 +47,7 @@ What people often put in the wrong place:
 ## How they look
 
 - One table with one small runner for each entry. A case is a row: name, input, result. If a case needs a loop, a condition or a field of its own, it is a normal test. Use the table of the language, no own format and no new library for it.
+- Each case starts from the same data, and passes alone and in any order. Cases with their own project or account can run at the same time. Cases that share something, such as one list for the whole database, run one after the other, and before each one everything goes back to the start data, not only the table under test.
 - A text that many rows expect, such as the answer for a refused role, has one name in one place. Then a new wording is one edit.
 - Outside the code that it tests, such as `package x_test` in Go, so that a move inside changes no test and old tests run on new code. The file uses no helper of the tests inside.
 - The server starts inside the test process, so that a debugger and the coverage work.

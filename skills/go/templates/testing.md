@@ -24,7 +24,7 @@ How one project tests, for a person and for an agent. It is `TESTING.md` at the 
 |---|---|
 | <each part of the case> | <what to write, and when to leave it out> |
 
-<what is already there: people, accounts, data, short names. How to read a case that fails>
+<what each case starts with: people, accounts, data, short names. What keeps it apart from the other cases. How to read a case that fails>
 
 ## What stands in for others
 | System | File | Compared with the real one by |
