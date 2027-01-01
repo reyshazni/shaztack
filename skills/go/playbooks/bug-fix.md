@@ -2,7 +2,7 @@
 
 **You own this task. Plan, review, verify.** Delegate investigation and the fix to subagents, stay in the lead. Pick each subagent's reasoning level for the job.
 
-Be scientific. Every shipped line traces to runtime evidence. Belt-and-suspenders that "might help" is a hypothesis, not a fix. It does not ship. When evidence refutes a hypothesis, revert what it motivated. The smallest change the evidence justifies ships, nothing more.
+Be scientific. Every shipped line traces to runtime evidence. Belt-and-suspenders that "might help" is a hypothesis, not a fix. It does not ship. When evidence refutes a hypothesis, revert what it motivated. The smallest change the evidence justifies ships, nothing more, except one owner for the broken rule (step 3).
 
 Before the fan-out in steps 2–3, check the [focused-fix exception](#focused-fix-exception). Select known non-sensitive fields before printing diagnostic configuration or service responses; do not dump whole configurations or environments.
 
@@ -10,7 +10,7 @@ Write the [trace](trace.md) first, and give the repair to a worker as [Build](bu
 
 1. Reproduce it yourself on the matching surface via the `verify` skill of the project, even when a debug or instrumentation protocol says to ask the user to reproduce. Ask the user only with a stated, specific reason the control surface cannot reach the target, and only after driving it as far as it goes. If it won't reproduce directly, synthesize the trigger, tighten conditions, or instrument until it fires.
 2. Binary-search the cause. For a crash, a leak, a hang or slow code, start with [Runtime forensics](runtime-forensics.md). Form the candidate hypotheses, then rule them out until one survives. Seed them with a trace of the affected subsystem and the **why** skill for regression history. Each pass, take the split that cuts the most remaining problem space, get runtime evidence, eliminate. When program state is unclear, add instrumentation or logging and read it as the code runs. Don't guess. Drive a long or stubborn hunt with Claude Code's `loop` skill. Confirm the surviving *mechanism* with runtime evidence before step 3's `architect` or an `interrogate` fan-out.
-3. Plan the fix. If it crosses a function boundary, `architect` first. Delegate implementation to a `worker` with a specific scope.
+3. Plan the fix. If the broken rule stands in several places, first give it one owner in a commit without a change of behavior, then repair it there ([one reason, one place](../principles/one-reason-one-place.md)). If it crosses a function boundary, `architect` first. Delegate implementation to a `worker` with a specific scope.
 4. Verify on the same surface. The original repro now passes. "Inconclusive" or wrong-surface is not a pass. Flag it. Unit tests show branch behavior, not bug absence.
 5. Stage the commits so the failing repro lands before the fix in git history. Write the failing test first when the bug has a cheap local test path. Skip it when the test would be expensive, integration-heavy, or unclear.
    This is the canonical [sequence-verifiable-units](../principles/sequence-verifiable-units.md), the failing test first and the fix on top.
@@ -28,6 +28,7 @@ When publication or deployment is part of the task, also state what code was fix
 One scoped bug-fix delegate may investigate the reproduced failure with a focused code and local-history read before invoking `how` or `why`. Skip those skills and step 3's `architect`, even across a function boundary, only when all of these hold:
 
 - Runtime evidence establishes the cause in one subsystem.
+- The broken rule stands in one place. Search for copies of it first.
 - The correction preserves interfaces and state semantics, with no signature, ownership, schema, migration, security, concurrency, transaction, or deployment/routing change. Security changes include authentication, authorization, cryptography, and secret handling.
 - A cheap regression check exercises the failure under the relevant runtime settings, and verification on the original surface is available.
 - No competing design or contradictory evidence remains.

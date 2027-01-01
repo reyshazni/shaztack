@@ -30,10 +30,10 @@ If more than five existing files of the product change, `flow.py` asks for the r
 ```
 Reason: <what changes, such as "a refused call frees its key">
 Files: <its files, or a folder that ends with a slash>
-Forgotten: <what fails if one of them is forgotten: the compiler, a test by name, or "nothing">
+Forgotten: <what fails if one of them is forgotten: the compiler, or a test by name>
 ```
 
-"Nothing" is a finding: give the rule [one owner](../principles/one-reason-one-place.md), or add the test. With more than one reason, split the branch into one pull request for each. Only if one cannot ship without the other, add `Together: <why>`, and the user sees it.
+If nothing fails, the structure comes first, and the script does not go on: give the rule [one owner](../principles/one-reason-one-place.md), or add the test. With more than one reason, split the branch into one pull request for each. Only if one cannot ship without the other, add `Together: <why>`, and the user sees it.
 
 ## When the user changes something in the middle
 

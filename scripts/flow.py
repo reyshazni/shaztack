@@ -118,6 +118,25 @@ def version_of(page):
     return hashlib.sha256(page.encode()).hexdigest()[:8]
 
 
+def structure_first(text, _):
+    """Asked before the code, because after it a second owner is already there. The user sees the lines on the page."""
+    files = text_under(text, "Files")
+    rules, places, first = (values(files, name) for name in ("Rule", "Places", "First"))
+    missing = []
+    if not rules or len(rules) != len(places):
+        missing.append(
+            'under "## Files" for each rule that changes the two lines "Rule: <the rule>" and '
+            '"Places: <each file that holds or repeats it today, with commas, or none yet>"'
+        )
+    spread = [place for place in places if "," in place]
+    if len(first) < len(spread):
+        missing.append(
+            'a line "First: <the first slice, which gives the rule one owner with the same behavior, or why the places '
+            f'must stay apart>" for each rule in several places: {short(spread)}'
+        )
+    return missing
+
+
 def data_design(text, task):
     """An arena for what is hard to change, a measurement for each change of stored data."""
     tables = repo.changes_of_tables(task.start, task.commit) if task.commit else []
@@ -266,6 +285,8 @@ def a_reason_for_each_edited_file(task):
             'for each reason to change the three lines "Reason: <what changes>", "Files: <its files>" and '
             f'"Forgotten: <what fails if one of them is forgotten>". Without a reason now: {short(without) or "none"}'
         )
+    if any(re.match(r"`?nothing\b", value, re.IGNORECASE) for value in forgotten):
+        missing.append('one owner for the rule, or a test that fails, where "Forgotten:" says nothing')
     if len(reasons) > 1 and not values(text, "Together"):
         missing.append('a pull request for each reason, or a line "Together: <why one cannot ship without the other>"')
     return missing and [
@@ -451,6 +472,7 @@ def shape(playbook):
                 line("Lint", "the linter and its limit for complex functions, or why not"),
                 line("Door", "one-way or two-way, and why"),
                 line("Data", f"none, two-way or one-way, as {SKILLS / 'data-design/SKILL.md'} says"),
+                structure_first,
                 data_design,
                 the_reason_for_a_new_project,
                 rfc_of_one_way_doors,

@@ -11,6 +11,9 @@ Write it in `.shaztack/<task>/design.md`:
 <two or three real examples with values, one of them a failure. For a change: today and after>
 ## Files
 <each file that is new or changes, tests too, grouped by the reason to change. More than one reason: why not one pull request for each>
+Rule: <one rule that this work changes or adds>
+Places: <each file that holds or repeats it today, with commas, or "none yet">
+First: <only with several places: the slice that gives it one owner, before the change>
 ## Main functions
 <name, input, output, and which rule or state it owns>
 ## Who uses whom
@@ -26,6 +29,7 @@ Write it in `.shaztack/<task>/design.md`:
 ```
 
 - Write each part for a person who decides in two minutes: real names, short, no reasons that repeat.
+- Search the code for the places of each rule, never answer from memory. Steps that each caller repeats in the same order are a rule too. If there are several, the structure comes first: slice 1 gathers them with the same behavior, and the change comes after it in one place. If that is too large, it is its own task and pull request, and this one waits. Why places stay apart is for the user to judge, so it stands on the page.
 - If stored data changes, in any store, add `## Data` with a drawing, as the `data-design` skill says. It comes right after the input and output. In a new project, show it and ask about it before you work out the rest.
 - For a user interface, add `## Look` as the `frontend` skill says. It becomes the last part of the page.
 - If a part makes no sense for this work, write `Not needed: <why>` under its heading. Never invent something to fill it.

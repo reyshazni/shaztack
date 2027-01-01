@@ -16,7 +16,7 @@ CHECK = "test -f built.txt"
 NOTES = {
     "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Why it is so\ncommit 1a2b\n## Who else uses it\nnobody\nSafe because: nobody calls it\nProven: `rg parser` finds one place\nOther repos: not searched, no API\n## Not known\nnothing, ran it\n## Forecast\nbuilt.txt",
     "unclear": "None: the request has one sentence\n## Second reader\nfound nothing in the one sentence",
-    "design": "".join(f"## {name}\nx\n" for name in flow.PAGE) + f"## Later changes\none more kind: `twin.py`\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nPage: VERSION\nDoor: two-way, one file\nData: none",
+    "design": "".join(f"## {name}\nx\n" for name in flow.PAGE).replace("## Files\nx", "## Files\nRule: it is built\nPlaces: built.txt") + f"## Later changes\none more kind: `twin.py`\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nPage: VERSION\nDoor: two-way, one file\nData: none",
     "review": "Commit: HEAD\n## Cleaning\nx\n## Tried in the app\nTried: cart: the sum is right\n## Request sentence by sentence\nx\n## Refused input\nx\n## Tests\nx\n## Findings\nNone: read the diff",
     "pr": "Why",
 }
@@ -98,7 +98,7 @@ class FlowTest(RepoTest):
     def test_the_user_approves_the_page_that_they_saw(self):
         self.finish("feature")
         example = "```sh\npay 20\n# left: 30\n```"
-        design = NOTES["design"].replace("## Files\nx", f"## Files\n{example}")
+        design = NOTES["design"].replace("## Main functions\nx", f"## Main functions\n{example}")
         self.note("design", design.replace("Page: VERSION\n", ""))
         printed = self.run_flow().stdout
         version, page = re.search(r"----- page (\w+) -----\n(.*)\n----- end", printed, re.DOTALL).groups()
@@ -188,8 +188,8 @@ class FlowTest(RepoTest):
         self.finish("feature")
         self.note("design", NOTES["design"].replace("two-way, one file", "<one-way or two-way, and why>"))
         self.assertEqual(self.flow(), "give it a shape")
-        self.note("design", NOTES["design"].replace("## Files\nx", "## Files\n<each file>"))
-        self.assertIn('"## Files" with text', self.run_flow().stdout)
+        self.note("design", NOTES["design"].replace("## Main functions\nx", "## Main functions\n<each file>"))
+        self.assertIn('"## Main functions" with text', self.run_flow().stdout)
 
     def test_what_the_task_did_not_commit_opens_the_build(self):
         self.finish("feature")
@@ -297,7 +297,7 @@ class FlowTest(RepoTest):
 
     def test_a_title_is_no_section(self):
         self.finish("feature")
-        self.note("design", "# The files, slices and later changes\n" + NOTES["design"].replace("## Files\nx\n", ""))
+        self.note("design", "# The files, slices and later changes\n" + NOTES["design"].replace("## Main functions\nx\n", ""))
         self.assertEqual(self.flow(), "give it a shape")
 
     def test_what_nobody_tried_is_shown_to_the_user(self):
@@ -405,6 +405,16 @@ class FlowTest(RepoTest):
         self.note("design", NOTES["design"] + "\nNo twin: it is one text")
         self.assertIn("Tell the user: no later change was tried: it is one text", self.run_flow().stdout)
 
+    def test_a_rule_in_several_places_gets_one_owner_first(self):
+        self.finish("bug")
+        self.assertEqual(self.flow(), "READY")
+        self.note("design", NOTES["design"].replace("Places: built.txt", "Places: a.py, b.py"))
+        self.assertIn("for each rule in several places: a.py, b.py", self.run_flow().stdout)
+        self.note("design", NOTES["design"].replace("Places: built.txt", "Places: a.py, b.py\nFirst: slice 1, c.py owns it"))
+        self.assertEqual(self.flow(), "READY")
+        self.note("design", NOTES["design"].replace("Places: built.txt", ""))
+        self.assertEqual(self.flow(), "give it a shape")
+
     def test_a_trial_touches_only_what_the_design_names(self):
         self.finish("feature")
         design = (self.notes / "design.md").read_text()
@@ -435,6 +445,8 @@ class FlowTest(RepoTest):
         two = reason.format("a", ", ".join(names[:5])) + reason.format("b", "`part5.py`")
         self.note("spread", two)
         self.assertIn("a pull request for each reason", self.run_flow().stdout)
+        self.note("spread", f"{two}Together: b reads what a writes".replace("test_x fails", "nothing", 1))
+        self.assertIn("one owner for the rule", self.run_flow().stdout)
         self.note("spread", f"{two}Together: b reads what a writes")
         self.assertEqual(self.flow(), "break it on purpose")
 

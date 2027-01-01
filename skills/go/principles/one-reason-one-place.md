@@ -24,7 +24,7 @@ A forgotten place must not be silent. Best is no second place. Next is a compile
 
 ## Gather first, then change
 
-If a rule stands in several places and must change now, do it in two commits: first move it to one owner with the same behavior, then change it there. Gather it only if the places always change together. Two pieces of code that look the same but change for different reasons stay apart.
+**If the structure makes a change grow, repair the structure first.** Never add one more copy to a pattern that is already copied. If a rule stands in several places and must change now, do it in two commits: first move it to one owner with the same behavior, then change it there. Gather it only if the places always change together. Two pieces of code that look the same but change for different reasons stay apart.
 
 To see what really changes together, ask the history and not the folders:
 
