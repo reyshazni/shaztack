@@ -6,7 +6,7 @@ Adapted from the feature playbook of pstack.
 2. Group the files by their reason to change. Two reasons that can ship alone are a [project](project.md) with two tasks. Cut the task into slices. If a rule stands in several places, the first slice gives it one owner and changes no behavior. Each slice works end to end and can be reverted alone. The first one crosses the riskiest part. A one-way door gets its own slice.
 3. Name the promises of each slice. The [tests](tests.md) come before its code, from another agent.
 4. In a new project, the user also reads the code of the first slice, because later slices copy it.
-5. In a new project, the first slice also adds the [check command](checks.md). If it has an app, a slice adds its `verify` skill, as [Try it](try-it.md) says.
+5. In a new project, the first slice also adds the [check command](checks.md) and [TESTING.md](../templates/testing.md). If it has an app, a slice adds its `verify` skill, as [Try it](try-it.md) says.
 6. [Build](build.md) the slices. Slices that touch the same files run one after the other.
 7. After each slice, look at its diff for the smells below. Clean only when you find one, and only what this slice touched.
 8. If the same kind of difference from the shape comes back, stop. Go back to the shape with what you learned.

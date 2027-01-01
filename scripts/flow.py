@@ -95,6 +95,8 @@ def print_next_step(task):
 
 FOR_THE_USER = (
     ("design.md", "Approved", "Approved by the user"),
+    ("design.md", "No testing page", "Tell the user: nothing says how this project tests"),
+    ("design.md", "New way of testing", "Tell the user: there is a new way of testing"),
     ("design.md", "No promises", "Tell the user: no promise has a test"),
     ("design.md", "Runner inside", "Tell the user: the tests of the promises see private names"),
     ("design.md", "Promise test changed", "Tell the user: a test of a promise was changed"),

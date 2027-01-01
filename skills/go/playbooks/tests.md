@@ -10,6 +10,15 @@ A failing test proves that a change did something. It does not prove that the te
 
 Each row of the table on the page is one [promise](../templates/promise.md). The template says how to write one.
 
+## One way in each project
+
+`TESTING.md` at the top of the repo says how this project tests: the commands, where a test goes, which case to copy, and the one fake for each system of others. [The template](../templates/testing.md) shows the form.
+
+- **Read it before you write a test.** Use the runner, the helper and the fake that it names. A new case is a new row in an existing place.
+- **Never a second way,** also if it would be nicer: no other runner, no other library for tests, no own fake for a system that has one. `flow.py` refuses a new test file or fake that the page does not name.
+- **If no way fits,** it is a decision of the user and not of the agent: `New way of testing: <what, and why no existing one works>` on the page, and a new row in `TESTING.md` in the same commit.
+- **Without the page,** the task writes it first, from the best way that the project has today. If there are several, name them, advise one, and the user picks.
+
 ## Which type
 
 Three types, by what really runs. **Integration is the default.** Go through the questions from the top, and stop at the first yes. Each promise has one type, and no case stands at two levels.
@@ -38,7 +47,9 @@ What people often put in the wrong place:
 - One table with one small runner for each entry. A case is a row: name, input, result. If a case needs a loop, a condition or a field of its own, it is a normal test. Use the table of the language, no own format and no new library for it.
 - Outside the code that it tests, such as `package x_test` in Go, so that a move inside changes no test and old tests run on new code. The file uses no helper of the tests inside.
 - The server starts inside the test process, so that a debugger and the coverage work.
-- One command runs all, such as `make test`. A second one, such as `make test-unit`, runs what needs nothing from outside.
+- One command runs all, such as `make test`. A person, an agent and CI use the same one. It works on a fresh clone, and starts by itself what it needs. A second one, such as `make test-unit`, runs what needs nothing from outside.
+- While you work, run only the test of your change. Run all once at the end, and print only what fails.
+- Never retry until it is green, never put logic for tests only into the CI file, and never pipe the output so that the exit code gets lost.
 
 What only helps to build is scratch and never in the commit.
 

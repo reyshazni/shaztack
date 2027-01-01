@@ -43,6 +43,7 @@ class RepoTest(unittest.TestCase):
         return done.returncode, done.stdout.partition(" ")[0]
 
     def commit(self, name, text):
+        (self.repo / name).parent.mkdir(parents=True, exist_ok=True)
         (self.repo / name).write_text(text)
         self.sh(f"git add -A && git commit -qm 'change {name}'")
 

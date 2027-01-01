@@ -9,6 +9,8 @@ Four levels, each with one template of the same name. Say the level, for a task 
 | **Slice** | A part of a task that works and can be reverted alone | A commit, or a few | [slice.md](../templates/slice.md) |
 | **Promise** | One thing that somebody outside can see | One test case | [promise.md](../templates/promise.md) |
 
+The repo itself has one page too: [testing.md](../templates/testing.md), for how it tests.
+
 A task has a kind: `feature`, `bug`, `refactoring`, or `small` with its own [task-small.md](../templates/task-small.md).
 
 ## Which level

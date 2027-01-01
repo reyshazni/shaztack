@@ -7,6 +7,7 @@ from notes.markdown import names_file, text_under, values
 from notes.state import needed_checks, not_ours, proofs, read
 from source import comments, repo
 from steps.task import SKILLS, Step, short
+from steps.testing import one_way_of_testing
 
 # More edited files than this need a reason for each.
 MANY_FILES = 5
@@ -109,6 +110,13 @@ def promises_kept(task):
 
 BUILD = Step(
     "build and prove",
-    (new_commit, everything_committed, a_reason_for_each_edited_file, short_comments, proof_of_the_last_commit),
+    (
+        new_commit,
+        everything_committed,
+        a_reason_for_each_edited_file,
+        one_way_of_testing,
+        short_comments,
+        proof_of_the_last_commit,
+    ),
     ("go/playbooks/build.md", "go/templates/slice.md"),
 )

@@ -48,6 +48,7 @@ def new_file(name):
 class FlowCase(RepoTest):
     def setUp(self):
         super().setUp()
+        (self.repo / "TESTING.md").write_text("Each `_test.py`: app_test.py, app_test.go, new_test.py, old_test.py, part_test.py, store_test.go, tests.py, web.test.js\n")
         self.commit("app.py", "print()")
         self.notes = self.repo / ".shaztack/task"
 

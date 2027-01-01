@@ -20,6 +20,7 @@ from steps.task import (
     words_of_the_user,
     yes_for,
 )
+from steps.testing import runner_is_on_the_testing_page
 
 # The same in go/templates/task.md.
 PAGE = (
@@ -127,6 +128,7 @@ def shape(playbook):
                 line("Door", "one-way or two-way, and why"),
                 line("Data", f"none, two-way or one-way, as {SKILLS / 'data-design/SKILL.md'} says"),
                 promises_on_the_page,
+                runner_is_on_the_testing_page,
                 one_reason,
                 structure_first,
                 data_design,
@@ -141,6 +143,7 @@ def shape(playbook):
             "go/templates/task.md",
             "go/templates/promise.md",
             "go/playbooks/tests.md",
+            "go/templates/testing.md",
             f"go/playbooks/{playbook}",
             "go/playbooks/checks.md",
         ),
