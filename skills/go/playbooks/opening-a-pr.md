@@ -11,6 +11,7 @@ Adapted from pstack. The end of each playbook that changes code.
    - Is there now a second place that decides the same thing?
    - Does the diff store, copy or delete something, in any store, that the design does not show under `## Data`? That is a finding, and the design comes first.
    - Did an existing test lose an assertion? Is there a test or a row that no promise names, or several checks hidden in one row?
+   - Did a fake or a snapshot change? Compare the fake with the real system, and read the snapshot like code.
    - Does the code treat the inputs of the promises in a special way? Try the same rule with other values.
 3. **Repair** all findings in one commit, then **prove** it: `sh "<scripts>/prove.sh" <commit> '<check command>'`. Skip this if the same commit already passed the same check. The reviewer reads only the diff since the commit that they saw, not everything again. Then write its full hash as `Commit: <hash>` in `review.md`.
 4. [Break it on purpose](break.md) and [try it](try-it.md) in the running app. Both come after the repairs of the review, so that they run once.

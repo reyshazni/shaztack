@@ -37,10 +37,23 @@ What people often put in the wrong place:
 
 - One table with one small runner for each entry. A case is a row: name, input, result. If a case needs a loop, a condition or a field of its own, it is a normal test. Use the table of the language, no own format and no new library for it.
 - Outside the code that it tests, such as `package x_test` in Go, so that a move inside changes no test and old tests run on new code. The file uses no helper of the tests inside.
-- The server starts inside the test process, so that a debugger and the coverage work. A fake answers as the real one does.
+- The server starts inside the test process, so that a debugger and the coverage work.
 - One command runs all, such as `make test`. A second one, such as `make test-unit`, runs what needs nothing from outside.
 
 What only helps to build is scratch and never in the commit.
+
+## What stands in for something else
+
+Take the first that works:
+
+1. **The real thing,** if it is fast and gives the same answer each time. Our own code and our own database are always real.
+2. **A fake,** a small version that works, at the edge where the system of others begins. One fake for each system, used by all tests.
+3. **A fixed answer,** to force an error that the fake cannot make.
+4. **A mock,** which checks the call, only if the call itself is the promise, such as "one email is sent".
+
+A fake can become different from the real system, and then all tests are green and wrong. So each fake has a few cases that also run against the real one, by one command, such as `make test-real`. Run them when the fake changes and before a release. If nobody can reach the real one, say so under `Not tried:`.
+
+A snapshot is for a result that a user receives, never for the inside. A changed one is read like code, and never accepted in bulk.
 
 ## How much is normal
 

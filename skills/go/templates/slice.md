@@ -12,7 +12,7 @@ For the `tester` and the `worker`, who know nothing of the chat. Write it in `.s
 ## Base
 <the full hash, with the tests of this slice in it>
 ## Read first
-<the paths of the design and the trace, not their text. For Go the path of the playbook go-code.md, for a screen the parts that the frontend skill names>
+<the paths of the design and the trace, not their text. For the tester the path of the playbook tests.md, for Go the one of go-code.md, for a screen the parts that the frontend skill names>
 ## Promises
 <the names of the rows from the page that must hold after it>
 ## Files
