@@ -47,6 +47,7 @@ What people often put in the wrong place:
 ## How they look
 
 - One table with one small runner for each entry. A case is a row: name, input, result. If a case needs a loop, a condition or a field of its own, it is a normal test. Use the table of the language, no own format and no new library for it.
+- A text that many rows expect, such as the answer for a refused role, has one name in one place. Then a new wording is one edit.
 - Outside the code that it tests, such as `package x_test` in Go, so that a move inside changes no test and old tests run on new code. The file uses no helper of the tests inside.
 - The server starts inside the test process, so that a debugger and the coverage work.
 - The commands have the names that people of this language expect. In Go that is `make test` for the unit tests, `make test-integration`, and `make test-all` for both, with `PKG=` and `RUN=` for one package or one test. An existing project keeps its good names.
@@ -83,7 +84,12 @@ The review, a planted bug or the trial finds a mistake that no row shows. First 
 2. Merge before you delete: tests of the same shape become rows of one table. The protection stays.
 3. Delete without a replacement only a test without a real check, a test that checks the calls of own mocks, and a test of dead code.
 4. Delete a repeated test only if a row at the entry checks the same input and the same result. Planted bugs or coverage alone are no reason: a set that catches all known bugs can miss many new ones.
-5. Keep what protects access, money, stored data, races, and each bug that happened.
-6. Changes of tests and changes of the product are two pull requests. There is no target number.
+5. Show that the new tests protect at least as much as the old ones:
+   - A separate agent plants bugs, and sees neither the old nor the new tests. Run the same ones on both, before you delete.
+   - Compare the coverage of the product code before and after the deletion, and explain each line that lost its test.
+   - Compare each old test with its row before it goes: the same input, and each thing that it checks. What has no row stays.
+   - The score is the one from before anybody made a row sharper for a bug that they saw.
+6. Keep what protects access, money, stored data, races, and each bug that happened.
+7. Changes of tests and changes of the product are two pull requests. There is no target number.
 
 Stop when a move inside the package changes no test.
