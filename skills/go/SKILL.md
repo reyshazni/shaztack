@@ -33,7 +33,7 @@ For each change of code, but not for one that `frontend` does alone, run this be
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/flow.py" <task> <feature|bug|refactoring|small>
 ```
 
-It prints the first step that has no evidence, and the rules of that step. Do what it says, then run it again. Exit 1 only means that a step is open. If `python3` is missing or the script ends with exit 2 and you cannot correct the call, stop and tell the user. Never go on without it. The steps are: know how it works, settle what is unclear, give it a shape, build and prove, break it on purpose, clean and review, write the text.
+It prints the first step that has no evidence, and the rules of that step. Do what it says, then run it again. Exit 1 only means that a step is open. If `python3` is missing or the script ends with exit 2 and you cannot correct the call, stop and tell the user. Never go on without it. The steps are: know how it works, settle what is unclear, give it a shape, build and prove, clean and review, break it on purpose, write the text.
 
 - `small` is a two-way door in one clear place of code that exists. It skips the shape and the review. A new project, command, feature, table, index or dependency is never `small`.
 - **Never tell the user that work is finished before it prints READY.** You can always stop to ask the user or to wait for an approval. Say then what is open.

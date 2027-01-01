@@ -37,10 +37,10 @@ class FlowTest(RepoTest):
             self.note(note)
             self.assertEqual(self.flow(), step)
         self.build()
-        self.assertEqual(self.flow(), "break it on purpose")
-        self.break_it()
         self.assertEqual(self.flow(), "clean and review")
         self.note("review")
+        self.assertEqual(self.flow(), "break it on purpose")
+        self.break_it()
         self.assertEqual(self.flow(), "write the text")
         self.note("pr")
         self.assertEqual(self.flow(), "READY")
@@ -48,11 +48,12 @@ class FlowTest(RepoTest):
     def test_each_part_of_each_note_is_needed(self):
         self.finish("feature")
         steps = {"trace": "know how it works", "design": "give it a shape", "review": "clean and review"}
+        tried = ("## Tried in the app", "Tried:", "## Tests")
         for name, step in steps.items():
             for part in re.findall(r"^(?:## .*|[A-Z][\w ]+:)", NOTES[name], re.MULTILINE):
                 with self.subTest(note=name, part=part):
                     self.note(name, NOTES[name].replace(part, "gone"))
-                    self.assertEqual(self.flow(), step)
+                    self.assertEqual(self.flow(), "break it on purpose" if part in tried else step)
             self.note(name)
 
     def test_a_one_way_door_needs_an_rfc_that_the_user_confirmed(self):
@@ -140,7 +141,7 @@ class FlowTest(RepoTest):
         standard = "## Standard\n" + "\n".join(f"- **{rule}:** met by a key" for rule in rules)
         full = f"{facts}## Designs\nA, B\n## Judge\nA\n{standard}"
         drawing = "```\n[carts]\n```"
-        built = "OPEN: 6 of 7, clean and review. Missing in"
+        built = "OPEN: 5 of 7, clean and review. Missing in"
         cases = {
             "two-way, not measured": ("two-way, an index", "x", "x", '"## Facts" with text under it, "## Measured"'),
             "two-way, not on the page": ("two-way, an index", "", facts, '"## Data" with text'),
@@ -303,7 +304,7 @@ class FlowTest(RepoTest):
     def test_what_nobody_tried_is_shown_to_the_user(self):
         self.finish("feature")
         self.note("review", NOTES["review"].replace("Tried: cart: the sum is right", "looked at it"))
-        self.assertEqual(self.flow(), "clean and review")
+        self.assertEqual(self.flow(), "break it on purpose")
         self.note("review", NOTES["review"].replace("Tried: cart", "Tried: cart: fine\nNot tried: refund"))
         self.assertIn("Tell the user: not tried in the app: refund", self.run_flow().stdout)
 
@@ -466,11 +467,13 @@ class FlowTest(RepoTest):
         self.commit("late.txt", "late")
         self.assertEqual(self.flow(), "build and prove")
         self.prove("HEAD", CHECK)
+        self.assertEqual(self.flow(), "clean and review")
+        self.note("review")
         printed = self.run_flow().stdout
         tests = "'! ls wrong* 2> /dev/null || { echo test_built; false; }'"
         self.sh(re.search(r"each fault caught by: (python3 .*?) '<test command>'", printed)[1] + f" {tests}")
         self.sh(re.search(r"the trial on the last commit: (sh .*)", printed)[1])
-        self.assertEqual(self.flow(), "clean and review")
+        self.assertEqual(self.flow(), "READY")
 
     def test_a_second_review_counts(self):
         self.finish("feature")
@@ -541,7 +544,7 @@ class FlowTest(RepoTest):
         self.repo = self.repo.parent / "linked"
         self.assertEqual(self.flow(), "READY")
         self.build()
-        self.assertEqual(self.flow(), "break it on purpose")
+        self.assertEqual(self.flow(), "clean and review")
 
     def test_the_first_call_names_the_kind(self):
         done = self.run_flow()

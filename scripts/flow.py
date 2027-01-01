@@ -429,8 +429,8 @@ BUILD = Step(
 )
 
 
-def break_it(*evidence):
-    return Step("break it on purpose", evidence, ("go/playbooks/break.md",))
+def break_it(*evidence, rules=()):
+    return Step("break it on purpose", evidence, ("go/playbooks/break.md", *rules))
 
 
 REVIEW = Step(
@@ -438,19 +438,16 @@ REVIEW = Step(
     (
         in_note(
             "review.md",
-            headings(
-                "Cleaning", "Tried in the app", "Request sentence by sentence", "Refused input", "Tests", "Findings"
-            ),
-            tried_or_not,
+            headings("Cleaning", "Request sentence by sentence", "Refused input", "Findings"),
             data_as_built,
             review_of_the_last_commit,
             each_finding_has_an_end,
-            a_reason_for_each_idle_test,
         ),
         a_reason_for_each_comment,
     ),
-    ("go/playbooks/opening-a-pr.md", "go/playbooks/try-it.md"),
+    ("go/playbooks/opening-a-pr.md",),
 )
+TRIED = in_note("review.md", headings("Tried in the app", "Tests"), tried_or_not, a_reason_for_each_idle_test)
 TEXT = Step(
     "write the text",
     (in_note("pr.md", some_text),),
@@ -499,8 +496,8 @@ def with_a_shape(playbook, *trial):
         clear(headings("Second reader")),
         shape(playbook),
         BUILD,
-        break_it(faults_caught, *trial),
         REVIEW,
+        break_it(faults_caught, *trial, TRIED, rules=("go/playbooks/try-it.md",)),
         TEXT,
     )
 

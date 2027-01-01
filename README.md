@@ -24,9 +24,9 @@ flowchart LR
   know --> clear["Clear<br/>what has two meanings,<br/>checked by a second reader"]
   clear --> shape["Shape<br/>you approve the design"]
   shape --> build["Build<br/>workers, each commit<br/>proven in a clean copy"]
-  build --> broken["Break it on purpose<br/>a test must catch each fault,<br/>a later change is tried"]
-  broken --> review["Review<br/>sentence by sentence,<br/>by a new agent"]
-  review --> text["Text<br/>for the pull request"]
+  build --> review["Review<br/>sentence by sentence,<br/>by a new agent"]
+  review --> broken["Break it on purpose<br/>a test must catch each fault,<br/>a later change and the real app are tried"]
+  broken --> text["Text<br/>for the pull request"]
   text --> ready(["READY"])
   shape -. "hard to undo" .-> rfc["RFC<br/>engineers defend and attack<br/>the options, you decide"]
   rfc -.-> shape

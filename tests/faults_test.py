@@ -35,7 +35,7 @@ class FaultsTest(RepoTest):
                 self.fault("one", edit, head)
                 code, printed = self.try_faults()
                 self.assertIn(answer, printed)
-                self.assertEqual((code, (self.faults / "caught").exists()), (0, True) if answer == "caught" else (1, False))
+                self.assertEqual((code, faults.is_caught(self.faults.parent, self.head())), (0, True) if answer == "caught" else (1, False))
 
     def test_each_fault_starts_from_the_clean_commit(self):
         self.fault("a", "s/2/3/ rate.sh")
@@ -64,6 +64,38 @@ class FaultsTest(RepoTest):
         faults.refuse_a_slow_plan(one * 10, 60)
         with self.assertRaisesRegex(ValueError, "11 minutes.*test_rate"):
             faults.refuse_a_slow_plan(one * 11, 60)
+
+    def test_more_than_the_limit_is_refused(self):
+        for number in range(faults.MOST + 1):
+            self.fault(f"f{number}", "s/2/3/ rate.sh")
+        code, printed = self.try_faults()
+        self.assertEqual((code, "21 faults are more than 20" in printed), (2, True))
+
+    def test_after_a_repair_only_what_it_could_change_is_tried_again(self):
+        self.fault("good", "s/2/3/ rate.sh")
+        self.fault("missed", "s/1/9/ rate.sh")
+        self.assertIn("kept from an earlier commit: 0, to try: 2", self.try_faults()[1])
+        self.assertEqual(self.try_faults()[1].count("caught good"), 0, "only the missed one again")
+        (self.faults / "missed.patch").unlink()
+        (self.repo / "other").mkdir()
+        rates = (self.repo / "tests/rate.sh").read_text()
+        for name, text, kept in (
+            ("other.sh", "x", 1),
+            ("other/a_test.sh", "x", 1),
+            ("rate.sh", "rate=2\nunused=1\nmore=1\n", 0),
+            ("tests/helper.sh", "x", 0),
+            ("tests/rate.sh", f"{rates}# x\n", 0),
+        ):
+            with self.subTest(name):
+                self.commit(name, text)
+                self.assertFalse(faults.is_caught(self.faults.parent, self.head()))
+                code, printed = self.try_faults()
+                self.assertEqual((code, f"commit: {kept}, to try: {1 - kept}" in printed), (0, True), printed)
+        self.commit("tests/rate.sh", "true\n")
+        self.assertEqual(self.try_faults()[0], 1, "a test that got weaker is found")
+
+    def head(self):
+        return self.sh("git rev-parse HEAD").stdout.strip()
 
     def fault(self, name, edit, head=HEAD):
         self.sh(f"sed -i.bak {edit} && git diff > .git/fault && git checkout -q . && rm -f *.bak tests/*.bak")

@@ -38,6 +38,20 @@ def changed(start, commit):
     return entries("git", "diff", "--diff-filter=d", "--no-renames", "--name-only", "-z", start or empty_tree(), commit)
 
 
+def touched(start, commit):
+    """Also the files that are gone."""
+    return entries("git", "diff", "--no-renames", "--name-only", "-z", start, commit)
+
+
+def tests_with(word, commit):
+    """The test files of a commit that hold this word."""
+    found = subprocess.run(
+        ["git", "grep", "-lzwF", "--full-name", "-e", word, commit, "--", ":/"], stdout=subprocess.PIPE, check=False
+    ).stdout.decode("utf-8", "surrogateescape")
+    names = [entry.partition(":")[2] for entry in found.split("\0") if entry]
+    return [name for name in names if is_test(name)]
+
+
 def edited_by_hand(start, commit):
     """The files of the product that existed and changed. New files and generated ones are no spread."""
     start = start or empty_tree()

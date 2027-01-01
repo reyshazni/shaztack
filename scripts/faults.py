@@ -6,7 +6,10 @@ usage: faults.py <task> <commit> '<test command>' [--slow]
 A fault is a file .shaztack/<task>/faults/<name>.patch: a line `Rule: "<words of the request>"`,
 a line `Test: <name of the test, as the test run prints it>`, then a `git diff` that breaks the product.
 The output of each run is kept next to it as <name>.log.
-Each fault runs the whole command, so a plan of more than 10 minutes is refused before the first fault.
+After a repair, a fault that was caught before is kept, and not tried again, if its files and the tests next to its test
+did not change. Delete the file `caught` in the folder of the faults to try all of them again.
+More than 20 faults are refused. Each fault runs the whole command, so a plan of more than 10 minutes is refused before
+the first fault.
 --slow allows it, for a command that is already as narrow as it can be.
 Exit 0: all caught, and the record is kept. Exit 1: a fault was not caught. Exit 2: nothing could be tried.
 """
@@ -25,6 +28,7 @@ import repo
 from markdown import values
 
 MINUTES = 10
+MOST = 20
 
 
 def patches(folder):
@@ -33,8 +37,31 @@ def patches(folder):
 
 def record(folder, commit):
     """What the file `caught` holds when each of these faults was caught on this commit."""
-    lines = [f"{hashlib.sha256(patch.read_bytes()).hexdigest()} {patch.name}\n" for patch in patches(folder)]
-    return "".join([f"{commit}\n", *lines])
+    return f"{commit}\n" + "".join(line_of(patch) for patch in patches(folder))
+
+
+def line_of(patch):
+    return f"{hashlib.sha256(patch.read_bytes()).hexdigest()} {patch.name}\n"
+
+
+def still_caught(folder, commit):
+    """The faults that an earlier commit caught, where nothing changed that could let them through now."""
+    caught = folder / "faults/caught"
+    before, *lines = text_of(caught).splitlines(keepends=True) if caught.exists() else [""]
+    before = before.strip()
+    if not before or not repo.succeeds("git", "cat-file", "-e", f"{before}^{{commit}}"):
+        return []
+    changed = repo.touched(before, commit)
+    return [patch for patch in patches(folder) if line_of(patch) in lines and not is_affected(patch, commit, changed)]
+
+
+def is_affected(patch, commit, changed):
+    """A helper next to the test can make it weaker too, so its whole folder counts."""
+    words = re.findall(r"\w+", "".join(values(text_of(patch), "Test")[:1]))
+    tests = repo.tests_with(max(words, key=len), commit) if words else []
+    folders = {Path(name).parent for name in tests}
+    beside = [name for name in changed if repo.is_test(name) and Path(name).parent in folders]
+    return not tests or bool(beside) or not set(files_of(patch)).isdisjoint(changed)
 
 
 def needed(start, commit):
@@ -43,8 +70,11 @@ def needed(start, commit):
 
 
 def files_hit(folder):
-    names = [re.findall(r"^diff --git a/(.+) b/", text_of(patch), re.MULTILINE) for patch in patches(folder)]
-    return {name for found in names for name in found}
+    return {name for patch in patches(folder) for name in files_of(patch)}
+
+
+def files_of(patch):
+    return re.findall(r"^diff --git a/(.+) b/", text_of(patch), re.MULTILINE)
 
 
 def idle_tests(folder, start, commit):
@@ -63,24 +93,35 @@ def main(task, commit, command, slow=False):
     commit = repo.output("git", "rev-parse", "--verify", f"{commit}^{{commit}}")
     if not patches(folder):
         raise ValueError(f"no fault in {folder / 'faults'}")
-    (folder / "faults/caught").unlink(missing_ok=True)
-    tried = record(folder, commit)
-    with tempfile.TemporaryDirectory() as temp:
-        copy = Path(temp).resolve() / "tree"
-        repo.output("git", "-c", "core.hooksPath=/dev/null", "worktree", "add", "-q", "--detach", copy, commit)
-        try:
-            missed = try_each(patches(folder), copy, command, slow)
-        finally:
-            repo.succeeds("git", "worktree", "remove", "--force", copy)
-    if missed:
+    if len(patches(folder)) > MOST:
+        raise ValueError(
+            f"{len(patches(folder))} faults are more than {MOST}. Keep one for each rule, and first the ones "
+            "where a wrong result looks right"
+        )
+    kept = still_caught(folder, commit)
+    faults = [patch for patch in patches(folder) if patch not in kept]
+    print(f"kept from an earlier commit: {len(kept)}, to try: {len(faults)}", flush=True)
+    caught = [*kept, *(caught_now(faults, commit, command, slow) if faults else [])]
+    lines = [line_of(patch) for patch in sorted(caught)]
+    (folder / "faults/caught").write_text("".join([f"{commit}\n", *lines]), encoding="utf-8")
+    if not is_caught(folder, commit):
         return 1
-    (folder / "faults/caught").write_text(tried, encoding="utf-8")
     print(f"ALL CAUGHT {commit}")
     return 0
 
 
+def caught_now(faults, commit, command, slow):
+    with tempfile.TemporaryDirectory() as temp:
+        copy = Path(temp).resolve() / "tree"
+        repo.output("git", "-c", "core.hooksPath=/dev/null", "worktree", "add", "-q", "--detach", copy, commit)
+        try:
+            return try_each(faults, copy, command, slow)
+        finally:
+            repo.succeeds("git", "worktree", "remove", "--force", copy)
+
+
 def try_each(faults, copy, command, slow):
-    """How many were missed."""
+    """The ones that were caught."""
     log = faults[0].with_name("no-fault.log")
     started = time.monotonic()
     if run(command, copy, log, limit=None) != 0:
@@ -95,15 +136,16 @@ def try_each(faults, copy, command, slow):
     # The second run is the honest measure, because the first one also builds.
     if not slow:
         refuse_a_slow_plan(faults, time.monotonic() - started)
-    missed = 0
+    caught = []
     for fault in faults:
         # Ignored files stay, because they can hold installed dependencies.
         repo.output("git", "-C", copy, "reset", "-q", "--hard")
         repo.output("git", "-C", copy, "clean", "-qfd")
         problem = why_missed(fault, copy, command, limit, passing)
-        missed += bool(problem)
+        if not problem:
+            caught.append(fault)
         print(f"{'MISSED' if problem else 'caught'} {fault.stem}{': ' if problem else ''}{problem or ''}", flush=True)
-    return missed
+    return caught
 
 
 def refuse_a_slow_plan(faults, seconds):
