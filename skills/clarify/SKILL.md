@@ -12,7 +12,7 @@ Do not ask what the code, the knowledge base or a small run can answer.
 The user can be wrong, and wants to hear it. Before you agree, look for the strongest reason against the wish: a harm, a premise that is false, or a better way to the same goal.
 
 - **Who:** you, before you agree. For each kind but `small` also the second reader, from the request alone.
-- **When:** at once, as a question, before a design. A wish that comes later gets the same look.
+- **When:** at once, as a question, before a design. Look again at a wish that comes later, yourself and without a second reader. Write it down here only if you object. Otherwise it goes under `## Changes in the build` in `design.md`.
 - **How:** only with evidence and a better option. Say it once. Then the user decides, and you do it. Only new evidence makes a new objection.
 - **Never invent one.** "No objection", with what you checked, is a full answer. "As you wanted" is never a reason for a choice.
 
@@ -61,4 +61,4 @@ You wrote the choices, so you will not see what you missed. For each kind but `s
 >
 > Then open the choices. For each choice, search the whole request yourself for every sentence that touches the same thing, also in lists, examples and comments. Quote them whole. Is one of them false under the choice, although it says "Breaks: nothing"? Does the other meaning keep all of them true? Then name what the request says about one thing in two places and the list does not have. About the choices, report only what is wrong or missing, with the quotes.
 
-An objection that you did not have goes to the user, as [above](#against-the-wish). Correct the choices. Then write a table under `## Second reader` in `unclear.md`: what it found, and what you changed. "Found nothing" is valid only if it names the sentences that it searched.
+Copy each objection of the second reader to `## Against the wish`, where the user sees it. One that you did not have goes to the user, as [above](#against-the-wish). Correct the choices. Then write a table under `## Second reader` in `unclear.md`: what it found, and what you changed. "Found nothing" is valid only if it names the sentences that it searched.

@@ -1,10 +1,13 @@
 """Settle what is unclear."""
 
+import re
+
 from notes.markdown import text_under, values
 from notes.state import read
 from steps.task import Step, answers_of_the_user, in_note
 
 WISH = "Against the wish"
+EMPTY_TALK = re.compile(r"(?i)(none|nothing|as you wanted)\W*")
 
 
 def two_meanings(text, _):
@@ -21,15 +24,16 @@ def two_meanings(text, _):
 
 def questioned_wish(text, _):
     found = text_under(text, WISH)
-    objections = values(found, "Objection")
-    if not objections and not values(found, "No objection"):
+    _, *objections = re.split(r"(?m)^(?=[^\w\n]*Objection(?: \d+)?\**:)", found)
+    checked = [value for value in values(found, "No objection") if not EMPTY_TALK.fullmatch(value)]
+    if not objections and not checked:
         return [
             f'under "## {WISH}" a line "No objection: <what was checked>", '
             'or a line "Objection: <the reason, the proof, and a better option>"'
         ]
-    if len(answers_of_the_user(found, "Answer")) < len(objections):
+    if not all(answers_of_the_user(objection, "Answer") for objection in objections):
         return [
-            f'under "## {WISH}" for each objection a line "Answer:" with only the words of the user in quotes, '
+            f'under "## {WISH}", below each objection, a line "Answer:" with only the words of the user in quotes, '
             "after they said them"
         ]
     return []

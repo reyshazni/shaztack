@@ -71,7 +71,7 @@ The user posts it as a chat thread, one message for each point, and puts an own 
 
 ## Plan for a change
 
-One for each change. Run it only after the yes for this one.
+One for each change, also for one that the user asks for. If the evidence speaks against it, say that first, as [clarify](../clarify/SKILL.md#against-the-wish) says. Run it only after the yes for this one.
 
 **Action <number>:** <the exact command or change>
 

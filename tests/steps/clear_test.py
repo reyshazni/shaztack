@@ -34,10 +34,10 @@ class ClearTest(FlowCase):
             ("unasked", "feature", f"{READ}\n{CHECKED}", "settle what is unclear", "Against the wish"),
             ("unasked", "project", READ, "settle what is unclear", "Against the wish"),
             ("small-too", "small", ALONE, "settle what is unclear", "Against the wish"),
-            ("empty-talk", "feature", f"{READ}{WISH}looks fine", "settle what is unclear", "Objection:", "No objection:"),
+            ("empty-talk", "feature", f"{READ}{WISH}looks fine\nNo objection: none", "settle what is unclear", "Objection:", "No objection:"),
             ("no-objection", "feature", f"{READ}{WISH}{CHECKED}", "give it a shape"),
-            ("unanswered", "feature", f"{READ}{WISH}{OBJECTION}\nAnswer: not yet, I wait", "settle what is unclear", "Answer:"),
-            ("you-decide", "feature", f"{READ}{WISH}{ANSWERED}", "give it a shape"),
+            ("unanswered", "feature", f'{READ}{WISH}{ANSWERED}\nAnswer: "really"\nObjection 2: it is slow\nAnswer: not yet, I wait', "settle what is unclear", "Answer:"),
+            ("you-decide", "feature", f"{READ}{WISH}{ANSWERED}\n\n{ANSWERED}", "give it a shape"),
             ("on-the-page", "feature", f"{READ}{WISH}{ANSWERED}", "give it a shape", PAGE_STARTS),
             ("on-the-page", "project", f"{READ}{WISH}{ANSWERED}", "make the plan", PAGE_STARTS),
         ):
