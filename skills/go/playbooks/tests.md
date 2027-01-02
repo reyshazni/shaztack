@@ -75,6 +75,34 @@ A snapshot is for a result that a user receives, never for the inside. A changed
 
 `flow.py` prints at the end how large the tests are next to the product code. Large Go projects, measured by size in January 2027: Dex 0.5, Loki, Consul, SpiceDB and etcd 1.3, Prometheus 1.5, Kubernetes 1.8, OpenFGA 2.5. Above about 2, ask why: mostly one function for each case, and the same case at two levels. The number is a question and never a goal, because a goal is reached by deleting the wrong test.
 
+## When a test is red: the test or the code?
+
+Find out which one is wrong **before you change either**. The way to green is never the reason.
+
+1. **Say what is right, without looking at the code or the test.** It stands in the request, the promise, the API document, an ADR, or in what the callers depend on. What the program prints today is no source.
+2. **See it in the real program.** Send the same input by hand, and compare the result with step 1.
+3. **Decide:**
+
+| What you see | Wrong is | Do |
+|---|---|---|
+| The program gives the wrong result | The code | Repair the cause in the product. The test stays as it is |
+| The program is right, the test expects something else | The test | Correct what it expects, with the source from step 1 |
+| The request changes this behavior | Neither, the test is old | Change it, and name the promise |
+| Red only sometimes, alone or in another order | Not known yet | Find the cause first. A race in the product is a bug, shared data in the test is not |
+| No source says what is right | Not known | Ask the user, with both readings |
+
+**Never go around it:** no looser check, no changed expected value without a source, no skip, no retry, no longer wait, no fake that hides the error, and no special case in the product for the input of the test.
+
+**A test never calls a bug right.** If you find today's result wrong while you write a test, stop and show it to the user. The repair goes first, as its own small task. Only with the yes of the user a row expects the wrong result for now, and then `.shaztack/found.md` and the plan name the row and its repair.
+
+If a line of an old test changes or goes, write the reason in `.shaztack/<task>/old-tests.md`, one line for all files with the same reason. The user sees each one:
+
+```
+Old test changed: <files, or a folder/>: test wrong: <the source that says what is right>
+Old test changed: <files, or a folder/>: behavior changed: <the promise, or the words of the request>
+Old test changed: <files, or a folder/>: moved: <where the same input and the same result are checked now>
+```
+
 ## When a test is missing later
 
 The review, a planted bug or the trial finds a mistake that no row shows. First make an existing row sharper: change a value, so that the wrong result differs. Only if no row can show it, propose one new row, and the user sees the changed page.

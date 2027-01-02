@@ -68,13 +68,14 @@ class FlowTest(FlowCase):
     def test_ready_names_the_old_tests_that_changed(self):
         self.commit("old_test.py", "def test_old(): pass\n")
         self.finish("feature")
-        self.assertNotIn("tests that were there before", self.run_flow().stdout)
+        self.assertNotIn("a test that was there before", self.run_flow().stdout)
         self.commit("old_test.py", "")
         self.commit("app.py", "x" * 50)
         self.commit("new_test.py", "x" * 120)
         self.finish("feature", faults_in=["app.py"])
+        self.note("old-tests", "Old test changed: old_test.py: moved: new_test.py")
         self.assertIn("Tests are 2.4 times the product code, before this task 3.0 times", self.run_flow().stdout)
-        self.assertIn("tests that were there before changed: old_test.py", self.run_flow().stdout)
+        self.assertIn("a test that was there before changed: old_test.py", self.run_flow().stdout)
 
     def test_a_new_commit_needs_all_evidence_again_and_the_printed_commands_give_it(self):
         self.finish("feature")

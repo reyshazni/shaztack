@@ -13,6 +13,7 @@ Write the [trace](trace.md) first, and give the repair to a worker as [Build](bu
 3. Plan the fix. If the broken rule stands in several places, first give it one owner in a commit without a change of behavior, then repair it there ([one reason, one place](../principles/one-reason-one-place.md)). If it crosses a function boundary, `architect` first. Delegate implementation to a `worker` with a specific scope.
 4. Verify on the same surface. The original repro now passes. "Inconclusive" or wrong-surface is not a pass. Flag it. Unit tests show branch behavior, not bug absence.
 5. The bug is one promise on the page: the input that failed, the wrong result under "Today", the right one under "After". The `tester` writes it before the repair, as [Tests](tests.md) says, so the failing test lands first. If a test would be expensive or unclear, write `No promises: <why, and what proves it instead>` on the page.
+   If old tests expect the wrong result, change them first and see them fail, then repair the product. [The test or the code?](tests.md) says how to decide.
 6. Prove that the repair is the reason: without it the repro fails again. `promises.py` does this for the test. Then ask who else reaches this cause, and try one other caller.
 7. Run [Opening a PR](opening-a-pr.md).
 

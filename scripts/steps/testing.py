@@ -2,6 +2,7 @@
 
 import re
 
+import promises
 from notes.markdown import names_file, table, text_under, values
 from notes.state import read
 from source import repo
@@ -12,6 +13,14 @@ TEMPLATE = SKILLS / "go/templates/testing.md"
 PLACES = ("Where a test goes", "What stands in for others")
 NOT_YET = "does not exist yet"
 STAND_IN = re.compile(r"\b(?:type|class|struct|interface)\s+(\w*(?:fake|stub|mock|spy)\w*)", re.IGNORECASE)
+
+
+SWITCHED_OFF = re.compile(
+    r"\bt\.Skip(?:Now|f)?\(|\bskipTest\(|\bunittest\.(?:skip|expectedFailure)|\bpytest\.(?:mark\.)?(?:skip|xfail|flaky)"
+    r"|@(?:Disabled|Ignore|flaky)\b|\b(?:it|test|describe)\.(?:skip|only|todo|fails|failing)\b|\bx(?:it|describe)\("
+    r"|#\[ignore|\bretryTimes\("
+)
+VERDICTS = ("test wrong", "behavior changed", "moved")
 
 
 def testing_page(commit):
@@ -120,6 +129,49 @@ def a_new_testing_page_was_tried(text, task):
         f'a line "Tried: {page[0]}: <which cases a new agent wrote with only this page, and what it got wrong>", '
         f'or "Not tried: {page[0]}: <why>"'
     ]
+
+
+def old_tests_changed_for_a_reason(task):
+    """A red test turns green when somebody changes what it expects. Then nobody sees the bug in the product."""
+    if not task.start:
+        return []
+    by_the_page = promises.runner_files(read(task.folder / "design.md"), task.start, task.commit)
+    old = [name for name in repo.old_tests_changed(task.start, task.commit) if name not in by_the_page]
+    with_proof = re.compile(rf": ({'|'.join(VERDICTS)}): \w")
+    reasons = [value for value in old_test_notes(task, "Old test changed") if with_proof.search(value)]
+    bare = [
+        name
+        for name in repo.lines_taken_from(old, task.start, task.commit)
+        if not any(names_file(value.split(": ")[0], name) for value in reasons)
+    ]
+    return bare and [
+        f"in {task.folder / 'old-tests.md'} a reason why lines of old tests were changed or removed in {short(bare)}: "
+        f'"Old test changed: <files, or a folder/>: <{" | ".join(VERDICTS)}>: <the proof>". '
+        f"{SKILLS / 'go/playbooks/tests.md'} says how to find out if the test or the code is wrong. "
+        "If the code is wrong, put the test back and repair the code"
+    ]
+
+
+def no_test_switched_off(task):
+    """A skipped test, a retry and an expected failure are green, and say nothing."""
+    allowed = [value.split(": ")[0] for value in old_test_notes(task, "Switched off")]
+    files = [name for name in repo.changed(task.start, task.commit) if repo.is_test(name)]
+    found = [
+        f"{name}:{number}"
+        for name in files
+        if not any(names_file(value, name) for value in allowed)
+        for number, line in repo.added_lines(task.start, task.commit, name)
+        if SWITCHED_OFF.search(line)
+    ]
+    return found and [
+        f"no new test that is skipped, retried or expected to fail, at {short(found)}. Repair the cause. "
+        f'Only if the user accepts it, in {task.folder / "old-tests.md"} a line '
+        '"Switched off: <file>: <why, and who accepted it>"'
+    ]
+
+
+def old_test_notes(task, name):
+    return values(read(task.folder / "old-tests.md"), name)
 
 
 def no_page(task):

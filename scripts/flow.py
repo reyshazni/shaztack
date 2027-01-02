@@ -100,6 +100,8 @@ FOR_THE_USER = (
     ("design.md", "No promises", "Tell the user: no promise has a test"),
     ("design.md", "Runner inside", "Tell the user: the tests of the promises see private names"),
     ("design.md", "Promise test changed", "Tell the user: a test of a promise was changed"),
+    ("old-tests.md", "Old test changed", "Tell the user: a test that was there before changed"),
+    ("old-tests.md", "Switched off", "Tell the user: a test does not run or cannot fail"),
     ("faults.md", "No faults", "Tell the user: no test was tried with a fault"),
     ("review.md", "Not tried", "Tell the user: not tried in the app"),
     ("review.md", "Not compared", "Tell the user: old and new program were not compared"),
@@ -134,9 +136,6 @@ def print_ready(task):
     for file, name, meaning in FOR_THE_USER:
         for value in values(read(task.folder / file), name):
             print(f"{meaning}: {value}")
-    old = repo.old_tests_changed(task.start, task.commit) if task.start else []
-    if old:
-        print(f"Tell the user: tests that were there before changed: {short(old)}")
     print_size_of_tests(task)
     trial = task.folder / "trial.patch"
     if trial.exists():

@@ -95,6 +95,7 @@ class TestingTest(FlowCase):
     def missing(self, design):
         self.finish("feature", without=["design"])
         self.note("review", f"{NOTES['review']}\n{self.review_says}")
+        self.note("old-tests", "Old test changed: tests/: behavior changed: a test of this test")
         self.note("design", design + "\nPromise test changed: a test of this test")
         self.see_the_promises_fail()
         printed = self.run_flow().stdout
