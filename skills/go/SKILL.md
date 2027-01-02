@@ -30,7 +30,7 @@ A task has slices, and a slice holds promises. [Levels](playbooks/levels.md) say
 | Terraform, Kubernetes manifests | A task. Show the plan or the diff, never apply |
 | "Continue", or unfinished work in `.shaztack/` | [Resume](playbooks/resume.md) |
 
-Say level, kind and why in one line. Harm that happens now goes first. Some things must not be built: say so.
+Say level, kind and why in one line. Harm that happens now goes first. Before you agree, [question the wish](../clarify/SKILL.md#against-the-wish).
 
 ## Let the script lead
 

@@ -44,6 +44,6 @@ First: <only with several places: the slice that gives it one owner, before the 
 - If a part makes no sense for this work, write `Not needed: <why>` under its heading. Never invent something to fill it.
 - Below it, for you and the script: `## Later changes`, and the lines `Check:`, `Lint:`, `Door:`, `Data:`, and in a new project `PRD:`.
 
-When all of it is there, `flow.py` prints the page with its version. On top it puts from `trace.md` how it works today, why it is so, who else uses it with the proof that the change is safe, and what is not known. Do not write those again in the design. Show the user this page as it is, and end with the one question that they must decide. A summary or a link is not enough, because then they approve something that they did not see. After their answer, add `Approved: "<words of the user>"` and `Page: <version>`.
+When all of it is there, `flow.py` prints the page with its version. On top it puts from `unclear.md` what speaks against the wish, and from `trace.md` how it works today, why it is so, who else uses it with the proof that the change is safe, and what is not known. Do not write those again in the design. Show the user this page as it is, and end with the one question that they must decide. A summary or a link is not enough, because then they approve something that they did not see. After their answer, add `Approved: "<words of the user>"` and `Page: <version>`.
 
 A change of the page during the build needs a new yes. A detail that does not change it goes under `## Changes in the build`, with who accepted it.

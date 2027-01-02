@@ -1,11 +1,30 @@
 ---
 name: clarify
-description: Finds what is unclear in a request, decides what may be decided, and asks the user the rest in one message, most harmful first. Use before a design, a PRD or a build, and when a ticket, PRD or RFC can be read in two ways.
+description: Questions the wish itself, finds what is unclear in a request, decides what may be decided, and asks the user the rest in one message, most harmful first. Use before a design, a PRD or a build, and when a ticket, PRD or RFC can be read in two ways.
 ---
 
 # Clarify
 
 Do not ask what the code, the knowledge base or a small run can answer.
+
+## Against the wish
+
+The user can be wrong, and wants to hear it. Before you agree, look for the strongest reason against the wish: a harm, a premise that is false, or a better way to the same goal.
+
+- **Who:** you, before you agree. For each kind but `small` also the second reader, from the request alone.
+- **When:** at once, as a question, before a design. A wish that comes later gets the same look.
+- **How:** only with evidence and a better option. Say it once. Then the user decides, and you do it. Only new evidence makes a new objection.
+- **Never invent one.** "No objection", with what you checked, is a full answer. "As you wanted" is never a reason for a choice.
+
+Write the result in `.shaztack/<task>/unclear.md`, for each kind. Each objection gets its own answer, after the user said it:
+
+```markdown
+## Against the wish
+Objection: <the reason, the proof, and a better option>
+Answer: "<the words of the user>"
+```
+
+Without one, write `No objection: <what you checked>` under the same heading. The user sees this part first on the page or the plan. Work without notes, such as a question or an investigation, says it in the line "Against your wish" of the [question form](../go/playbooks/messages.md).
 
 ## Who decides
 
@@ -38,6 +57,8 @@ Code and tests that agree on the wrong meaning look finished. Look for them on p
 
 You wrote the choices, so you will not see what you missed. For each kind but `small`, give them to a new agent before the design. It gets the full request and the path of `unclear.md`, and nothing about your reasons:
 
-> Read the request first, and only then the choices. For each choice, search the whole request yourself for every sentence that touches the same thing, also in lists, examples and comments. Quote them whole. Is one of them false under the choice, although it says "Breaks: nothing"? Does the other meaning keep all of them true? Then name what the request says about one thing in two places and the list does not have. Report only what is wrong or missing, with the quotes.
+> Read only the request first, and judge the wish before you open the choices. What is the strongest reason against it? Look for it in the code, in the docs or with a run. Give the reason, the evidence and a better option, or say that you found none and what you checked. Never invent one.
+>
+> Then open the choices. For each choice, search the whole request yourself for every sentence that touches the same thing, also in lists, examples and comments. Quote them whole. Is one of them false under the choice, although it says "Breaks: nothing"? Does the other meaning keep all of them true? Then name what the request says about one thing in two places and the list does not have. About the choices, report only what is wrong or missing, with the quotes.
 
-Correct the choices. Then write a table under `## Second reader` in `unclear.md`: what it found, and what you changed. "Found nothing" is valid only if it names the sentences that it searched.
+An objection that you did not have goes to the user, as [above](#against-the-wish). Correct the choices. Then write a table under `## Second reader` in `unclear.md`: what it found, and what you changed. "Found nothing" is valid only if it names the sentences that it searched.

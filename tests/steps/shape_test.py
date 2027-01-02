@@ -37,7 +37,7 @@ class ShapeTest(FlowCase):
         self.note("design", design.replace("Page: VERSION\n", ""))
         printed = self.run_flow().stdout
         version, page = re.search(r"----- page (\w+) -----\n(.*)\n----- end", printed, re.DOTALL).groups()
-        self.assertEqual(re.findall("^## (.*)", page, re.MULTILINE), [*UNDERSTOOD, *PAGE])
+        self.assertEqual(re.findall("^## (.*)", page, re.MULTILINE), ["Against the wish", *UNDERSTOOD, *PAGE])
         self.assertIn("Safe because: nobody calls it", page)
         self.assertIn(example, page)
         self.note("design", design.replace("VERSION", f"`{version}`"))

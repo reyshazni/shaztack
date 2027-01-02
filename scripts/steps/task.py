@@ -50,11 +50,14 @@ def line(name, hint):
     return lambda text, _: [] if values(text, name) else [f'a line "{name}: <{hint}>"']
 
 
-def words_of_the_user(name):
+def answers_of_the_user(text, name):
     """In quotes, so that a remark such as "not yet, I wait" is no answer."""
+    return [value for value in values(text, name) if re.fullmatch(r'["“][^"”]*\w[^"”]*["”]', value)]
 
+
+def words_of_the_user(name):
     def missing_words(text, _):
-        if any(re.fullmatch(r'["“][^"”]*\w[^"”]*["”]', value) for value in values(text, name)):
+        if answers_of_the_user(text, name):
             return []
         return [f'a line "{name}:" with only the words of the user in quotes, after they said them']
 
