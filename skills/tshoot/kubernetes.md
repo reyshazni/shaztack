@@ -14,16 +14,16 @@ kubectl --context $CTX -n $NS rollout history deploy/$DEPLOY
 kubectl --context $CTX -n $NS get rs -o wide --sort-by=.metadata.creationTimestamp | tail
 ```
 
-The age of the newest ReplicaSet tells when the last deploy was. A deploy just before the alert is the first cause to test. If the pod is gone, use the log store and the metrics.
+Read only the ReplicaSets of `$DEPLOY`: the age of the newest one tells when the last new version came. A rollback uses an old one again, so look for `ScalingReplicaSet` in the events too. A deploy just before the alert is the first cause to test. If the pod is gone, use the log store and the metrics.
 
 ## CrashLoopBackOff
 
 Possible causes: a bad deploy or configuration, out of memory, a dependency that is away at the start, a failing probe, a missing secret or volume.
 
 ```sh
-kubectl --context $CTX -n $NS logs $POD --previous --all-containers --tail=200
 kubectl --context $CTX -n $NS get pod $POD -o json |
-  jq '.status.containerStatuses[] | {name, restartCount, last: .lastState.terminated}'
+  jq '.status | (.initContainerStatuses // []) + .containerStatuses | .[] | {name, restartCount, last: .lastState.terminated}'
+kubectl --context $CTX -n $NS logs $POD -c <name of the one that restarted> --previous --tail=200
 ```
 
 | Exit code | It means |

@@ -44,6 +44,8 @@ class StructureTest(unittest.TestCase):
         private = "|".join(
             (
                 r"\b[a-z][a-z0-9+.-]*://(?!(?:<[^>\n]*>|\$\{?\w+\}?)(?![.-]?\w))[^\s)`\"']+",  # a web address
+                r"(?i:\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|id|dev|cloud)\b)",  # the same without https
+                r"\b\d{1,3}(?:\.\d{1,3}){3}\b",  # an IP
                 r"\b[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b",  # a UUID
                 r"(?<![A-Za-z0-9])(?=[A-Za-z]*[0-9])[A-Za-z0-9]{12,}",  # another long ID
                 r"(?<!\w)(?:/Users/|/home/|~/)[^\s)`\"']*",  # a path of one machine

@@ -10,7 +10,7 @@ fleet_rps   = pod_rps * replicas
 utilization = offered_rps / fleet_rps
 ```
 
-Take the time of one request while nothing else runs, with all its steps. If you have only a p50 at low load, use that.
+`workers_per_pod` is how many requests one pod really handles at the same time. For async code take its concurrency limit, not the number of processes. Take the time of one request while nothing else runs, with all its steps. If you have only a p50 at low load, use that.
 
 | Utilization | It means |
 |---|---|

@@ -5,10 +5,15 @@ Send each form as normal Markdown, as it stands here, never in a code block. Onl
 | You have | Form |
 |---|---|
 | Proof from metrics or logs | Evidence thread |
-| Only code, configuration or math | 5 Whys |
+| Only code, configuration, math or the output of a command | 5 Whys |
 | A change to propose | Plan for a change, below the answer |
 
-Send the form and nothing around it. Two things may follow it: one line for each question of the reporter, and the math with its units if the cause rests on it.
+Send the form first. Below it comes only what applies:
+
+- One line for each question of the reporter.
+- The math with its units, if the cause rests on it.
+- A chronic problem that you found on the way.
+- That there is no knowledge base or no card, and the offer to store the lesson.
 
 ## Evidence thread
 

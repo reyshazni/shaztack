@@ -7,7 +7,7 @@ description: "Finds the proven cause of an alert, incident, support ticket or st
 
 Reading runs on its own. A change to a running system never does, also not a "safe" one: a restart, a scale, a configuration, a rollback, a silenced alert, a load test. Propose each one as a [plan for a change](reply.md#plan-for-a-change), and wait for its own yes. Then read again before you propose the next one.
 
-A knowledge base can be confidential: nothing from it goes into a public place. That means code, commits, pull requests and web searches too.
+A knowledge base can be confidential: nothing from it goes into code, commits, pull requests, web searches or another public place without the yes of the user.
 
 ## 1. Say what fails
 
@@ -32,7 +32,7 @@ Send no query to a monitoring tool before this step is done.
 3. `kb.sh get <id>` shows the card. Read it, and the notes that it links.
 4. Follow its rules, and start from its example queries. A login, a network or another access step that the card names and allows is fine. A change is not.
 
-If the command ends with 3, or no card fits, say so in one line. Then use the tools of this session, only to read. If none fits, ask the user. When the work is done, offer to write the missing card with `kb`.
+If the command names several knowledge bases, ask the user which one. If there is none, or no card fits, say so in one line. Then use the tools of this session, only to read. If none fits, ask the user. When only the card is missing, offer to write it with `kb` at the end.
 
 The logs of a container are gone after a restart or a rollout. Use the log store that a card names first, and `kubectl logs` only if there is none.
 
@@ -41,7 +41,7 @@ The logs of a container are gone after a restart or a rollout. Use the log store
 - **Trace the path** of the request from start to end: each part, its owner, and what scales it. Read the code and the configuration that make the symptom, and cite `file:line`. If a part is unknown, name it and ask.
 - **Do the math before dashboards,** on the numbers that you have, and show it. Compare the load with what the system can carry. From about 80% on, it is full and not broken. [Latency](latency.md) has the formulas. For an alert from Kubernetes, [Kubernetes](kubernetes.md) says what to read.
 - **What changed** just before: deploys, configuration, traffic, dependencies. Compare the times with the start of the symptom.
-- For a process that hangs, leaks or is slow, take the live signal as in [runtime forensics](../go/playbooks/runtime-forensics.md).
+- For a process that hangs, leaks or is slow, take the live signal as in [runtime forensics](../go/playbooks/runtime-forensics.md). Only read there: injected code, a hotfix or a dump that pauses the process is a change, so propose it.
 
 ## 5. Rank the causes
 
@@ -58,7 +58,7 @@ One time window proves nothing: a peak can be the daily peak. Run the same query
 | Chronic | It was bad before. Report it on its own, or prove what made it hurt now |
 | Unknown | Nothing to compare with. Say so, and do not call it abnormal |
 
-Keep the step equal in all windows, because a wide step hides short peaks. Compare with traffic: twice the errors at twice the traffic is the same rate. An empty result is not a zero: check the labels, the names and how long data is kept.
+Keep the step equal in all windows, because a wide step hides short peaks. If a long range does not allow it, take the maximum inside each step, such as `max_over_time`. Compare with traffic: twice the errors at twice the traffic is the same rate. An empty result is not a zero: check the labels, the names and how long data is kept.
 
 ## 7. Try to disprove your cause
 
@@ -68,7 +68,7 @@ Confidence is 100% only when each link from the symptom to the cause has direct 
 
 ## 8. Answer
 
-Answer in the chat, in the form that [reply](reply.md) gives for your evidence. Only when the user asks for a report or a file, write `.shaztack/<task>/report.md`, or where the user wants it, with [the template](report.md).
+Answer in the chat, in the form that [reply](reply.md) gives for your evidence. Only when the user asks for a report or a file, write `report.md` with [the template](report.md), where the user wants it. Without a wish, use the folder that `sh "${CLAUDE_PLUGIN_ROOT}"/scripts/notes/folder.sh` gives, because git ignores it. Outside a repo it gives none, so ask where.
 
 - **Each claim from a metric or a log has a link** that opens the panel or the filled query, with the absolute time range. Look for a panel that exists first. Take the base address from the tool or the card, never guess it. Never create or change a dashboard.
 - Repair the cause and not the symptom. If the system must first come back, offer the quick relief and the repair as two separate things. A repair in code goes to the Bug fix playbook of `go`.
