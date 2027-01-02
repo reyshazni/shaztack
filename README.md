@@ -43,7 +43,7 @@ flowchart LR
 | A screen to build or fix, with `/shaztack:frontend` | The change, looked at in a real browser on several screen sizes |
 | An idea or a PRD | Research, a technical design and a plan, then its tasks one after the other |
 | A big decision, with `/shaztack:rfc` | One page with the options, their price and what is still disputed |
-| An alert or a support ticket | A report with the cause and its evidence |
+| An alert or a support ticket | The cause with its evidence, in the chat. A report file if you ask |
 
 ## Try it
 

@@ -72,7 +72,7 @@ class StructureTest(unittest.TestCase):
 
     def test_the_messages_to_the_user_are_not_in_a_code_block(self):
         """The agent copies the block too, and then links and bold stay dead text."""
-        for name in ("go/playbooks/messages.md", "tshoot/report.md"):
+        for name in ("go/playbooks/messages.md", "tshoot/report.md", "tshoot/reply.md"):
             self.assertNotIn("```", (ROOT / "skills" / name).read_text(), name)
 
     def test_each_label_for_the_user_stands_on_its_own_line(self):
