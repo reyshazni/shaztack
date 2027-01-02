@@ -52,8 +52,9 @@ class StructureTest(unittest.TestCase):
             )
         )
         folder = ROOT / "skills/tshoot"
-        self.assertTrue([path for path in TEXTS if folder in path.parents], "no text in skills/tshoot")
-        self.check(lambda path, text: re.findall(private, text) if folder in path.parents else [])
+        with self.subTest("no-address"):
+            self.assertTrue([path for path in TEXTS if folder in path.parents], "no text in skills/tshoot")
+            self.check(lambda path, text: re.findall(private, text) if folder in path.parents else [])
 
     def test_the_plugin_folder_is_named_only_where_it_is_filled_in(self):
         """Claude Code fills in the variable in a SKILL.md, not in a file that the agent reads later."""
