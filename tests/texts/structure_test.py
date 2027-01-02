@@ -72,12 +72,12 @@ class StructureTest(unittest.TestCase):
 
     def test_the_messages_to_the_user_are_not_in_a_code_block(self):
         """The agent copies the block too, and then links and bold stay dead text."""
-        for name in ("go/playbooks/messages.md", "troubleshoot/report.md"):
+        for name in ("go/playbooks/messages.md", "tshoot/report.md"):
             self.assertNotIn("```", (ROOT / "skills" / name).read_text(), name)
 
     def test_each_label_for_the_user_stands_on_its_own_line(self):
         """Markdown joins lines that follow each other, unless they are items of a list."""
-        for name in ("go/playbooks/messages.md", "troubleshoot/report.md"):
+        for name in ("go/playbooks/messages.md", "tshoot/report.md"):
             labels = re.findall(r"^.*\*\*[A-Z][\w ]*:\*\*.*$", (ROOT / "skills" / name).read_text(), re.MULTILINE)
             self.assertTrue(labels, name)
             self.assertEqual([line for line in labels if not line.startswith("- ")], [], name)
@@ -89,5 +89,5 @@ class StructureTest(unittest.TestCase):
 
     def test_the_source_of_each_part_is_named(self):
         sources = (ROOT / "SOURCES.md").read_text()
-        ours = {"clarify", "kb", "troubleshoot"}
+        ours = {"clarify", "kb", "tshoot"}
         self.assertEqual([name for name in sorted(SKILLS - ours) if name not in sources], [])

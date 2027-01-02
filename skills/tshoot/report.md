@@ -24,3 +24,10 @@
 
 ## Not known
 <What is missing, and the command that gives it>
+
+## Log
+<One row for each step until the problem is closed. Add rows, never change an old one>
+
+| Time | What ran | Result | What it means for the cause | Who approved it, and when |
+|---|---|---|---|---|
+| <with time zone> | | | <supported, disproved or proven, and the next step> | <only for a change> |
