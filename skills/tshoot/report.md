@@ -1,8 +1,8 @@
 # <What failed, in the words of the user>
 
-**Cause:** <one sentence>. Confidence: <percent>
-**State:** <fixed, relieved, or open>
-**You need to:** <decision or command, or "nothing">
+- **Cause:** <one sentence>. Confidence: <percent>
+- **State:** <fixed, relieved, or open>
+- **You need to:** <decision or command, or "nothing">
 
 ## What happened
 <When it started, who felt it, and when it ended>
@@ -24,3 +24,10 @@
 
 ## Not known
 <What is missing, and the command that gives it>
+
+## Log
+<One row for each step until the problem is closed. Add rows, never change an old one>
+
+| Time | What ran | Result | What it means for the cause | Who approved it, and when |
+|---|---|---|---|---|
+| <with time zone> | | | <supported, disproved or proven, and the next step> | <only for a change> |

@@ -42,7 +42,7 @@ shaztack starts from the work of others and changes it. This page says where eac
 | `skills/less-comments` | pstack `no-comments` and its agent `comment-sicko` | Written again: a comment that says why may stay, one agent, and a script checks the length |
 | `skills/frontend` | kuli-code, by the author of shaztack, with ideas from [palletism](https://palletism.art), [mattpocock/skills](https://github.com/mattpocock/skills), [responsive-craft](https://github.com/kylezantos/responsive-craft), [web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) and [pixelslop](https://www.npmjs.com/package/pixelslop). Each reference names its sources | Its parts belong to the steps of `go`, and the look is on the page that the user approves |
 | `skills/diagram` | Ours, from the earlier skill `ascii-explainer` of the author | Shorter, same detail for each option, no fixed answer format |
-| `skills/kb`, `skills/troubleshoot`, `scripts/` | Ours. The method of `troubleshoot` is from the earlier skills of the author | New |
+| `skills/kb`, `skills/tshoot`, `scripts/` | Ours. The method of `tshoot` is from the earlier skills of the author | New |
 | `benchmark/` | kuli-code, by the author of shaztack | Sides for `rpi` and shaztack in place of kuli-code, medium effort, strict steps, removes containers of a dead run |
 
 A part that is not in this table is written for shaztack.

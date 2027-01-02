@@ -24,7 +24,7 @@ A task has slices, and a slice holds promises. [Levels](playbooks/levels.md) say
 | Idea, PRD, several tickets, a messy repo | [Project](playbooks/project.md) |
 | Ticket | [Feature](playbooks/feature.md), [Bug fix](playbooks/bug-fix.md) or [Refactoring](playbooks/refactoring.md) |
 | A screen or a page | `frontend`. It says when it works alone |
-| Alert, incident, support ticket | `troubleshoot` |
+| Alert, incident, support ticket | `tshoot` |
 | Question | [Investigation](playbooks/investigation.md) |
 | A choice that a run can settle | [Prototype](playbooks/prototype.md) |
 | Terraform, Kubernetes manifests | A task. Show the plan or the diff, never apply |

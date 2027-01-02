@@ -7,7 +7,7 @@ description: Reads and feeds the keel-kb knowledge base of the current repo. Use
 
 shaztack holds the method. The facts of a company, client or system live in a [keel-kb](https://github.com/reyshazni/keel-kb) knowledge base. Reach it only with `sh "${CLAUDE_PLUGIN_ROOT}"/scripts/kb.sh`, which finds the one KB of this repo by itself: the one next to it in a folder that `keel workspace` set up. `git config shaztack.kb <path>` chooses another one, and `none` turns it off. Without a command it prints the folder. Tell the user once which KB you use.
 
-Exit code 3 means that there is no KB. That is normal, so go on without a word. If it names several KBs, ask the user which one. Never search the KB of another client or company.
+Exit code 3 means that there is no KB. That is normal, so go on without a word, unless the skill that sent you says to tell the user. If it names several KBs, ask the user which one. Never search the KB of another client or company.
 
 ## Read
 
