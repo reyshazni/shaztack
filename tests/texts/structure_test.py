@@ -56,6 +56,18 @@ class StructureTest(unittest.TestCase):
         self.assertEqual(re.findall("^## (.*)", template, re.MULTILINE), list(PLAN))
         self.assertIn(f"| {' | '.join(TASKS)} |", template)
 
+    def test_the_messages_to_the_user_are_not_in_a_code_block(self):
+        """The agent copies the block too, and then links and bold stay dead text."""
+        for name in ("go/playbooks/messages.md", "troubleshoot/report.md"):
+            self.assertNotIn("```", (ROOT / "skills" / name).read_text(), name)
+
+    def test_each_label_for_the_user_stands_on_its_own_line(self):
+        """Markdown joins lines that follow each other, unless they are items of a list."""
+        for name in ("go/playbooks/messages.md", "troubleshoot/report.md"):
+            labels = re.findall(r"^.*\*\*[A-Z][\w ]*:\*\*.*$", (ROOT / "skills" / name).read_text(), re.MULTILINE)
+            self.assertTrue(labels, name)
+            self.assertEqual([line for line in labels if not line.startswith("- ")], [], name)
+
     def test_each_template_stands_in_the_list_of_levels(self):
         levels = (ROOT / "skills/go/playbooks/levels.md").read_text()
         missing = [path.name for path in ROOT.glob("skills/go/templates/*.md") if path.name not in levels]

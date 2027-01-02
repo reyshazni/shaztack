@@ -1,8 +1,8 @@
 # <What failed, in the words of the user>
 
-**Cause:** <one sentence>. Confidence: <percent>
-**State:** <fixed, relieved, or open>
-**You need to:** <decision or command, or "nothing">
+- **Cause:** <one sentence>. Confidence: <percent>
+- **State:** <fixed, relieved, or open>
+- **You need to:** <decision or command, or "nothing">
 
 ## What happened
 <When it started, who felt it, and when it ended>

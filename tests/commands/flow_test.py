@@ -63,7 +63,7 @@ class FlowTest(FlowCase):
         printed = self.run_flow().stdout
         self.assertIn("open in found.md: the log has no cause", printed)
         self.assertNotIn("a wrong list", printed)
-        self.assertRegex(printed, r"Result: [^$]*Weak: [^$]*You: ")
+        self.assertRegex(printed, r"Result:\*\* [^$]*Weak:\*\* [^$]*You:\*\* ")
 
     def test_ready_names_the_old_tests_that_changed(self):
         self.commit("old_test.py", "def test_old(): pass\n")
