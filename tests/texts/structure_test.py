@@ -39,6 +39,20 @@ class StructureTest(unittest.TestCase):
         words = r"(?i)poteto|pstack:|pstack-models|setup-pstack|\bcodex\b|copilot|antigravity|deepseek|minimax|opencode"
         self.check(lambda _, text: re.findall(words, text))
 
+    def test_tshoot_names_no_address(self):
+        """The repo is public. Addresses and IDs stand in the knowledge base, and a placeholder such as <host> is fine."""
+        private = "|".join(
+            (
+                r"\b[a-z][a-z0-9+.-]*://(?!(?:<[^>\n]*>|\$\{?\w+\}?)(?![.-]?\w))[^\s)`\"']+",  # a web address
+                r"\b[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b",  # a UUID
+                r"(?<![A-Za-z0-9])(?=[A-Za-z]*[0-9])[A-Za-z0-9]{12,}",  # another long ID
+                r"(?<!\w)(?:/Users/|/home/|~/)[^\s)`\"']*",  # a path of one machine
+            )
+        )
+        folder = ROOT / "skills/tshoot"
+        self.assertTrue([path for path in TEXTS if folder in path.parents], "no text in skills/tshoot")
+        self.check(lambda path, text: re.findall(private, text) if folder in path.parents else [])
+
     def test_the_plugin_folder_is_named_only_where_it_is_filled_in(self):
         """Claude Code fills in the variable in a SKILL.md, not in a file that the agent reads later."""
         self.check(lambda path, text: ["CLAUDE_PLUGIN_ROOT"] if path.name != "SKILL.md" and "CLAUDE_PLUGIN_ROOT" in text else [])
