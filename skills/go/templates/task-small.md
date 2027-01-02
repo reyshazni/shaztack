@@ -21,7 +21,11 @@ Proven: <the command and its result>
 ```markdown
 # unclear.md
 None: <why nothing has two meanings>
+## Against the wish
+No objection: <what you checked>
 ```
+
+If there is an objection, [clarify](../../clarify/SKILL.md#against-the-wish) says what to write instead.
 
 If it is a bug, one planted fault is the old code: undo the repair, and the test must fail.
 

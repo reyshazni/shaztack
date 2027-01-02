@@ -5,6 +5,7 @@ import promises
 from notes.markdown import has_text_under, other_headings, text_under, values
 from notes.state import read
 from source import repo
+from steps.clear import with_the_wish_first
 from steps.data import data_design
 from steps.know import UNDERSTOOD
 from steps.task import (
@@ -46,7 +47,8 @@ def the_approved_page(text, task):
     """The user approves what they saw. An old yes does not count for a page that changed."""
     if not all(has_text_under(text, name) for name in PAGE):
         return ["then the yes of the user"]
-    return yes_for(page_in(text, read(task.folder / "trace.md")), text, task)
+    page = page_in(text, read(task.folder / "trace.md"))
+    return yes_for(with_the_wish_first(page, task), text, task)
 
 
 def page_in(design, trace):

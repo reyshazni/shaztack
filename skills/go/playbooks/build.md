@@ -36,9 +36,6 @@ If nothing fails, the structure comes first, and the script does not go on: give
 
 ## When the user changes something in the middle
 
-Check the claim and its effect against the code first. Judge the door again.
-
-- **No problem:** do it. Correct the design first, then the code, as if the wish was known from the first day.
-- **A real problem:** object once, with the evidence, the effect and your recommendation. Then do what the user decides.
+Check the claim and its effect against the code first. Judge the door again, and [question the wish](../../clarify/SKILL.md#against-the-wish). If it stands, correct the design first, then the code, as if the wish was known from the first day.
 
 An idea for another task goes to `.shaztack/ideas.md`. A question is not an order to change something.

@@ -34,7 +34,7 @@ x
 nothing"""
 NOTES = {
     "trace": "## Path today\nmain\n## Owner\nthe parser\n## Run\n```\n# output\n```\n## Why it is so\ncommit 1a2b\n## Who else uses it\nnobody\nSafe because: nobody calls it\nProven: `rg parser` finds one place\nOther repos: not searched, no API\n## Not known\nnothing, ran it\n## Forecast\nbuilt.txt",
-    "unclear": "None: the request has one sentence\n## Second reader\nfound nothing in the one sentence",
+    "unclear": "None: the request has one sentence\n## Second reader\nfound nothing in the one sentence\n## Against the wish\nNo objection: read who runs the build, nobody else",
     "design": "".join(f"## {name}\nx\n" for name in shape.PAGE).replace("## Files\nx", "## Files\nReason: it is built\nRule: it is built\nPlaces: built.txt").replace("## Input and output\nx", f"## Input and output\n{PROMISES}") + f"## Later changes\none more kind: `twin.py`\nCheck: `{CHECK}`\nLint: none, no code\nApproved: \"yes, build it\"\nPage: VERSION\nDoor: two-way, one file\nData: none",
     "review": "Commit: HEAD\n## Cleaning\nx\n## Tried in the app\nTried: cart: the sum is right\nCompared: the examples: none\n## Request sentence by sentence\nx\n## Refused input\nx\n## Findings\nNone: read the diff",
     "pr": "Why",
@@ -136,8 +136,15 @@ class FlowCase(RepoTest):
         path = self.repo / ".shaztack/task/trace.md"
         return path.read_text() if path.exists() else ""
 
+    def version_to_approve(self, text):
+        """From the step itself, which knows the notes that its page shows."""
+        asked = " ".join(shape.the_approved_page(text, task.Task(self.notes, "feature", None, None)))
+        version = re.search(r"----- page (\w+)", asked)
+        return version[1] if version else "none"
+
     def note(self, name, text=None):
         head = self.head()
         text = (text or NOTES[name]).replace("HEAD", head)
-        text = text.replace("VERSION", task.version_of(shape.page_in(text, self.trace())))
+        if "VERSION" in text:
+            text = text.replace("VERSION", self.version_to_approve(text))
         (self.repo / f".shaztack/task/{name}.md").write_text(text)

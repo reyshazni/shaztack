@@ -17,6 +17,7 @@ When the user asks how it goes, and when a slice ends. Look at git, the notes an
 One form for each decision, and all of them in one message.
 
 - **Decide:** <the question in one sentence>
+- **Against your wish:** <the strongest reason, with proof, or "none" and what you checked, or "you named no wish">
 - **Options:** <A: what it gives and costs. B: the same>
 - **Advice:** <the option, and why>
 - **If wrong:** <what happens, and how hard it is to undo>

@@ -4,6 +4,7 @@ import re
 
 from notes.markdown import has_text_under, other_headings, table, text_under, values
 from notes.state import read
+from steps.clear import with_the_wish_first
 from steps.task import TASK_KINDS, without_the_yes, yes_for
 
 # The same in go/templates/project.md.
@@ -18,7 +19,8 @@ def the_approved_plan(text, task):
         return ["then the yes of the user"]
     plan = without_the_yes(text)
     parts = [*PLAN, *other_headings(plan, *PLAN)]
-    return yes_for("\n\n".join(f"## {name}\n{text_under(plan, name)}" for name in parts), text, task)
+    page = "\n\n".join(f"## {name}\n{text_under(plan, name)}" for name in parts)
+    return yes_for(with_the_wish_first(page, task), text, task)
 
 
 def tasks_of_the_plan(text, _):
