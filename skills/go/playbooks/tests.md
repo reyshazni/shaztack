@@ -110,7 +110,7 @@ The review, a planted bug or the trial finds a mistake that no row shows. First 
 ## An old project with too many tests
 
 1. Stop the growth: new tests only for promises. Touch an area only when work goes there.
-2. Merge before you delete: tests of the same shape become rows of one table. The protection stays.
+2. Merge before you delete: tests with the same flow, where only the data differs, become rows of one table. A case that needs its own flow stays a normal test. The protection stays.
 3. Delete without a replacement only a test without a real check, a test that checks the calls of own mocks, and a test of dead code.
 4. Delete a repeated test only if a row at the entry checks the same input and the same result. Planted bugs or coverage alone are no reason: a set that catches all known bugs can miss many new ones.
 5. Show that the new tests protect at least as much as the old ones:

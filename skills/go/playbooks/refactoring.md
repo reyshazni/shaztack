@@ -6,6 +6,8 @@ If the cleanup reveals a missing feature or a real bug, split it out and ship th
 
 For a whole repo, or if the user does not know where to start, do an [audit](audit.md) first. For Go, the target follows [Go code](go-code.md).
 
+If the tests are what you clean up, follow "An old project with too many tests" in [Tests](tests.md), also for one file.
+
 Write the [trace](trace.md) first, and give the moves to a worker as [Build](build.md) says.
 
 1. Pin the behavior contract first. Trace the affected subsystem to learn the contract, then write it as promises where "Today" and "After" are the same, as [Tests](tests.md) says, before any structure moves. If the tests at the entry already hold a behavior, the row takes the name of that test and nothing new is written. If the area has no coverage, write the pin before touching structure. Type check and lint are not a pin.
